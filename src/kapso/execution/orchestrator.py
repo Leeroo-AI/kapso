@@ -80,7 +80,6 @@ from kapso.execution.run_checkpoint import (
     RunCheckpoint,
     RunCheckpointError,
     RunCheckpointCorruptError,
-    RunCheckpointIncompatibleError,
     RunCheckpointStore,
     config_fingerprint,
 )
@@ -342,11 +341,8 @@ class OrchestratorAgent:
             self._prior_cost_by_component = dict(
                 checkpoint.cost_by_component
             )
-        elif self.checkpoint_store is not None and self.checkpoint_store.exists():
-            raise RunCheckpointIncompatibleError(
-                "This workspace already contains a run checkpoint; pass "
-                "resume=True or choose a new output path"
-            )
+        elif self.checkpoint_store is not None:
+            self.checkpoint_store.require_new_run()
         
         self.cost_estimator = load_cost_estimator(self.cost_config)
 

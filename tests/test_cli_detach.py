@@ -83,6 +83,27 @@ def test_build_detach_honours_log_and_strips_it_for_the_child(tmp_path, monkeypa
     assert "--log" not in call.argv and "--detach" not in call.argv
 
 
+def test_build_detach_refuses_an_active_campaign_before_spawning(
+    tmp_path, monkeypatch, popen
+):
+    workspace = tmp_path / "campaign"
+    BuildStatus(workspace / ".kapso" / "status.json", phase="setup")
+
+    with pytest.raises(CampaignRunningError, match="is running"):
+        _run(
+            monkeypatch,
+            "build",
+            "--goal",
+            "g",
+            "--output",
+            str(workspace),
+            "--detach",
+        )
+
+    assert popen == []
+    assert not (tmp_path / "campaign.launch.json").exists()
+
+
 def test_reply_detach_resumes_in_a_session_of_its_own_and_records_nothing_here(tmp_path, monkeypatch, popen, capsys):
     workspace = _paused_campaign(tmp_path)
     monkeypatch.chdir(tmp_path)

@@ -31,6 +31,10 @@ class RunCheckpointIncompatibleError(RunCheckpointError):
     """Raised when a checkpoint does not match the requested campaign."""
 
 
+class RunCheckpointExistsError(RunCheckpointIncompatibleError):
+    """A fresh build requested a workspace owned by an existing checkpoint."""
+
+
 class RunCheckpointCompletedError(RunCheckpointError):
     """Raised when attempting to resume a completed campaign."""
 
@@ -375,6 +379,14 @@ class RunCheckpointStore:
 
     def exists(self) -> bool:
         return self.path.is_file()
+
+    def require_new_run(self) -> None:
+        """Only a resume may use a workspace with a checkpoint."""
+        if self.exists():
+            raise RunCheckpointExistsError(
+                "This workspace already contains a run checkpoint; pass "
+                "resume=True or choose a new output path"
+            )
 
     def load(self) -> RunCheckpoint:
         if not self.path.is_file():

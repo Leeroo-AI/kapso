@@ -75,6 +75,7 @@ def cmd_build(args) -> None:
                 file=sys.stderr,
             )
             sys.exit(1)
+        Kapso._check_build_output(str(campaign), resume=args.resume)
         # The harness is loaded and its prerequisites checked before the
         # fork, so the handoff below never claims a launch that would die
         # on a missing command or variable in the child's log; the
@@ -96,8 +97,6 @@ def cmd_build(args) -> None:
             references = [recorded_reference(entry) for entry in record.get("experience", [])]
         for reference in references:
             kapso.load_experience(reference)
-        if args.resume:
-            Kapso._refuse_a_live_campaign(str(campaign), "stop before resuming")
         _detach(
             "kapso build",
             _without_detach_flags(sys.argv[1:]),

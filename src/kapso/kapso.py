@@ -124,6 +124,7 @@ from kapso.execution.inbox import (
 )
 from kapso.execution.launch import detach as launch_detached
 from kapso.execution.run_checkpoint import (
+    RunCheckpointExistsError,
     RunCheckpointIncompatibleError,
     RunCheckpointStore,
 )
@@ -1219,6 +1220,8 @@ class Kapso:
         if initial_repo is not None and not self._is_github_url(initial_repo) \
                 and not Path(initial_repo).is_dir():
             raise FileNotFoundError(f"repo directory not found: {initial_repo}")
+        if output_path is not None:
+            self._check_build_output(output_path, resume=resume)
         if detach:
             # The same launch as `kapso build --detach`, from Python: the
             # campaign in a session of its own, a Launch handed back at
@@ -1236,7 +1239,6 @@ class Kapso:
                 )
             argv = ["build", "--output", output_path]
             if resume:
-                self._refuse_a_live_campaign(output_path, "stop before resuming")
                 argv.append("--resume")
             else:
                 brief_path = beside(Path(output_path), ".brief.md")
@@ -1265,7 +1267,6 @@ class Kapso:
         campaign_dotenv = find_dotenv(usecwd=True)
         if resume:
             self._validate_resume_workspace(output_path)
-            self._refuse_a_live_campaign(output_path, "stop before resuming")
             # A resume without a checkpoint is refused by the orchestrator
             # with its own message; here the checkpoint is read when it
             # exists, for the brief and the harness comparison.
@@ -1545,7 +1546,13 @@ class Kapso:
             )
         finally:
             in_flight = sys.exc_info()[1]
-            if in_flight is not None and output_path is not None:
+            # A checkpoint found during construction belongs to the earlier
+            # campaign. The rejected launch never opened its own status.
+            if (
+                in_flight is not None
+                and output_path is not None
+                and not isinstance(in_flight, RunCheckpointExistsError)
+            ):
                 mark_failed(Path(output_path) / ".kapso" / "status.json", in_flight)
                 notify_build_end(self._config["notify"], Path(output_path), brief.objective, launched_at)
 
@@ -1722,6 +1729,15 @@ class Kapso:
             f"{campaign} is running (pid {live.data.get('pid')}); wait for it "
             f"to {waiting_for}.{hung}"
         )
+
+    @classmethod
+    def _check_build_output(cls, campaign: str, *, resume: bool) -> None:
+        """Validate the existing campaign before any launch side effects."""
+        if resume:
+            cls._refuse_a_live_campaign(campaign, "stop before resuming")
+            return
+        cls._refuse_a_live_campaign(campaign, "stop before reusing its path")
+        RunCheckpointStore(campaign).require_new_run()
 
     @staticmethod
     def inbox_ideas(campaign: str) -> Dict[int, str]:
