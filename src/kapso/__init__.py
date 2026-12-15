@@ -15,19 +15,6 @@
 # CLI:
 #     kapso build --brief kapso-brief.md --output ../campaign --detach
 
-# Suppress deprecation warnings from third-party dependencies (e.g., pydub's audioop)
-import warnings
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="pydub")
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="aider")
-# litellm's import-time async-client cleanup warns "There is no current
-# event loop" on plain sync imports — third-party noise, not ours.
-# Matched by message: the module= form misses it because the warning is
-# attributed to asyncio's frame, not litellm's.
-warnings.filterwarnings(
-    "ignore", category=DeprecationWarning,
-    message="There is no current event loop",
-)
-
 # All public symbols are loaded lazily via __getattr__.
 #
 # Why lazy? The MCP server subprocess (gated_mcp.server) imports from this

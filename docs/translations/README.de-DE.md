@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-Der Legacy-Adapter für aider ist ein Extra (`pip install "leeroo-kapso[aider]"`,
-Python <3.13); die Standard-Agenten claude/codex brauchen keine Extras.
-
 ### Grundlegende Verwendung
 
 Die Kernverben brauchen nichts über die obigen Voraussetzungen hinaus:

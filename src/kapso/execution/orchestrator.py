@@ -161,7 +161,7 @@ class OrchestratorAgent:
     Uses pluggable components:
     - Search strategies (registered via @register_strategy decorator)
     - Knowledge search backends (registered via @register_knowledge_search decorator)
-    - Coding agents (Aider, Gemini, Claude Code, OpenHands)
+    - Coding agents (Claude Code, Codex, Gemini, OpenHands)
     - Feedback generator (LLM-based, decides when to stop)
     - Experiment history store (persists results for MCP access)
     

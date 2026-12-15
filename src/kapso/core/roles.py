@@ -213,7 +213,7 @@ def check_hosts(hosts: Any, manifest: Dict[str, Any]) -> None:
     """Every host entry names an adapter a build can run on, a model, and
     only `effort` and the adapter's own settings (`settings` in the
     registry); an adapter the registry does not know, or one with no
-    staging (gemini, openhands, aider, openai_compatible), is refused."""
+    staging (gemini, openhands, openai_compatible), is refused."""
     if not isinstance(hosts, dict) or not hosts:
         raise ConfigError("hosts must be a mapping of at least one CLI to its entry")
     for cli, entry in hosts.items():

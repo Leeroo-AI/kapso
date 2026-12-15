@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-Устаревший адаптер aider является дополнительной зависимостью (`pip install "leeroo-kapso[aider]"`,
-Python <3.13); агентам claude/codex по умолчанию дополнения не нужны.
-
 ### Базовое использование
 
 Основным глаголам не нужно ничего, кроме предварительных требований выше:

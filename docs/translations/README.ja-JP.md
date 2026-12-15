@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-レガシーのaiderアダプタはエクストラです(`pip install "leeroo-kapso[aider]"`、
-Python <3.13)。デフォルトのclaude/codexエージェントにはエクストラは不要です。
-
 ### 基本的な使い方
 
 コアとなる動詞には、上記の前提条件以外は何も必要ありません:

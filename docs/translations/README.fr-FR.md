@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-L'ancien adaptateur aider est un extra (`pip install "leeroo-kapso[aider]"`,
-Python <3.13) ; les agents claude/codex par défaut n'ont besoin d'aucun extra.
-
 ### Utilisation de base
 
 Les verbes de base ne demandent rien de plus que les prérequis ci-dessus :

@@ -42,7 +42,6 @@ from kapso.core.env_file import load_env_file
 # README tells users to create next to their project was never read.
 load_env_file(find_dotenv(usecwd=True))
 
-from kapso.execution.coding_agents.factory import CodingAgentFactory
 from kapso.execution.observability import (
     mark_failed,
     KnowledgeStatus,
@@ -345,10 +344,6 @@ class Kapso:
         # and the loaded harness: none until load_harness() is called.
         self._harness_settings = dict(self._config["harness"])
         self._harness: Optional[Harness] = None
-        # By construction time every dependency import has settled, so
-        # this atexit registration lands last (LIFO-first at exit) and
-        # keeps third-party exit-time warning noise out of user output.
-        CodingAgentFactory.register_quiet_exit()
 
         # The bank home resolves ONCE here: every later call (learn /
         # build) reads this resolution — never re-reading config at call

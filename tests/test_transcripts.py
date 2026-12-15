@@ -144,8 +144,8 @@ def test_an_event_shaped_line_that_does_not_parse_raises_and_others_are_skipped(
         digest_claude(['{"type": "result", "num_turns": }\n', '{"type":"system","subtype":"init"}\n'])
     with pytest.raises(json.JSONDecodeError):
         digest_codex(['{"type":"item.completed", "item": }\n', '{"type":"turn.completed","usage":{}}\n'])
-    with pytest.raises(ValueError, match="no transcript digest for host 'aider'"):
-        digest_stream("aider", [])
+    with pytest.raises(ValueError, match="no transcript digest for host 'gemini'"):
+        digest_stream("gemini", [])
 
 
 def test_a_last_line_cut_by_a_kill_is_skipped_and_noted():

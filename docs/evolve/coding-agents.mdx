@@ -17,11 +17,10 @@ A coding agent is what actually writes the code during an experiment. Kapso driv
 | `openhands` | OpenHands agent SDK with a sandboxed execution environment | any, such as `gpt-4.1-mini` | `pip install openhands-ai litellm` |
 | `oss_claude_code` | Claude Code CLI driven by an OSS model over an Anthropic-compatible endpoint | any, such as `glm-5p2` | `npm install -g @anthropic-ai/claude-code` |
 | `vertex_claude_code` | Claude Code CLI driven by a Vertex AI Model Garden open model through a local LiteLLM bridge | any, such as `zai-org/glm-5.2-maas` | `npm install -g @anthropic-ai/claude-code && pip install 'litellm[proxy]>=1.103' google-cloud-aiplatform` |
-| `aider` | Git-centric diff-based editing. Legacy, and needs Python 3.12 or older | any | `pip install "leeroo-kapso[aider]"` |
 
 An agent runs a build's sessions as a host: an entry of the config's `hosts` table naming the model it is asked for and its own settings. The packaged table names `claude_code` with `claude-opus-5` and `codex` with `gpt-5.6-sol`, and `search_strategy.params.host` makes `claude_code` the host every role runs on unless the role names its own `cli`; `kapso build --coding-agent codex` moves the default host for a campaign. A host must be able to serve its model: the preflight refuses `codex` asked for a `claude-*` model before a session runs. See [Configuration](/docs/reference/configuration#hosts).
 
-An agent is only registered if its dependencies import, so `aider` is absent from a default install and `kapso --list-agents` shows six. Run that command to see what is actually available on your machine — it prints each registered agent with its description, install command and the environment variables it reads:
+An agent is only registered if its dependencies import; a default install registers these six and the text-only [`openai_compatible`](#openai-compatible-api). Run `kapso --list-agents` to see what is actually available on your machine — it prints each registered agent with its description, install command and the environment variables it reads:
 
 ```bash
 kapso --list-agents
@@ -150,10 +149,6 @@ Set `GOOGLE_API_KEY` in `.env`.
 
 Sandboxed, Docker-backed execution with full system access inside the sandbox.
 
-<Warning>
-  OpenHands conflicts with the `aider` extra on `litellm`, `openai` and `cffi`. Install it in a separate environment, never alongside `leeroo-kapso[aider]`.
-</Warning>
-
 ```bash
 conda create -n openhands_env python=3.12
 conda activate openhands_env
@@ -192,7 +187,7 @@ hosts:
     effort: high                        # the model's reasoning effort; omit for its default
 ```
 
-Setup, besides the CLI: `pip install 'litellm[proxy]>=1.103' google-cloud-aiplatform` in a venv of its own whose `bin` is on PATH (the proxy and the Vertex SDK its route imports; older LiteLLM releases do not know the Model Garden open models, and Kapso's own environment pins an older LiteLLM for its utility calls) and a Google credential that google-auth can find: `gcloud auth application-default login` on a workstation, or the service account of a Compute Engine machine (with the Vertex AI User role). The proxy reads the credential; Kapso never does. A bridge counts as up only after one one-token request has reached the model and come back, so a missing credential, a wrong project or an unknown model fails at start with Vertex's reason, not mid-session. The same block works for the learning sessions: set `learner.ingestor.cli` and `learner.merger.cli` to `vertex_claude_code` with the model and `agent_specific` beside them. `kapso doctor` checks the proxy binary, the credential file and the project before a run starts.
+Setup, besides the CLI: `pip install 'litellm[proxy]>=1.103' google-cloud-aiplatform` in a venv of its own whose `bin` is on PATH (the proxy and the Vertex SDK its route imports; older LiteLLM releases do not know the Model Garden open models) and a Google credential that google-auth can find: `gcloud auth application-default login` on a workstation, or the service account of a Compute Engine machine (with the Vertex AI User role). The proxy reads the credential; Kapso never does. A bridge counts as up only after one one-token request has reached the model and come back, so a missing credential, a wrong project or an unknown model fails at start with Vertex's reason, not mid-session. The same block works for the learning sessions: set `learner.ingestor.cli` and `learner.merger.cli` to `vertex_claude_code` with the model and `agent_specific` beside them. `kapso doctor` checks the proxy binary, the credential file and the project before a run starts.
 
 The manifest also sets `CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000` in the CLI's environment (set-if-absent, through `env_defaults`): open models write big files in one turn and the CLI's default 32k cap aborts the session; override it in `search_strategy.params.session_env_defaults` if your model's limit differs.
 
@@ -425,7 +420,7 @@ def supports_native_git(self) -> bool:
     return False  # let ExperimentSession handle commits
 ```
 
-Every shipped agent returns `False` except `aider`, which auto-commits.
+Every shipped agent returns `False`.
 
 ## What capabilities does an agent report?
 

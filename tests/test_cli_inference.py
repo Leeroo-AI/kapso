@@ -5,12 +5,11 @@ runs as a read-only coding-agent CLI session. These tests fake the agent
 factory at the seam CodingAgentFactory.create() and pin the contracts
 the conversion depends on: role-spec resolution from the packaged
 config, full-content prompt flattening, fail-loud on failed/empty
-sessions, the codex web-search flag, and cost aggregation across the
-CLI sessions plus the delegated embedding backend.
+sessions, the codex web-search flag, the delegated embeddings, and cost
+aggregation across the CLI sessions.
 """
 
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -167,16 +166,12 @@ def test_web_search_completion_sets_codex_flag_and_depth_note():
     assert "primary sources" in agent.prompts[0]
 
 
-def test_cumulative_cost_sums_cli_sessions_and_embedding_backend(monkeypatch):
-    def fake_embedding(**kwargs):
-        return SimpleNamespace(
-            data=[{"embedding": [0.5]}],
-            _hidden_params={"response_cost": 0.25},
-        )
-
-    monkeypatch.setattr(llm_module, "embedding", fake_embedding)
+def test_embeddings_delegate_and_the_cost_sums_the_cli_sessions(monkeypatch):
+    monkeypatch.setattr(
+        llm_module.LLMBackend, "create_embedding",
+        lambda self, text, model=None: [self.embedding_model, text],
+    )
     factory = FakeFactory(outputs=["a", "b"], cost=1.5)
-    # Embeddings are off unless a model is configured; this test meters one.
     backend = CliInference(
         inference=INFERENCE,
         agent_factory=factory,
@@ -184,8 +179,8 @@ def test_cumulative_cost_sums_cli_sessions_and_embedding_backend(monkeypatch):
     )
     backend.llm_completion(messages=[{"role": "user", "content": "q"}])
     backend.llm_completion(messages=[{"role": "user", "content": "q"}])
-    assert backend.create_embedding("text") == [0.5]
-    assert backend.get_cumulative_cost() == pytest.approx(1.5 + 1.5 + 0.25)
+    assert backend.create_embedding("text") == ["text-embedding-3-small", "text"]
+    assert backend.get_cumulative_cost() == pytest.approx(1.5 + 1.5)
 
 
 def test_packaged_config_defines_every_role_the_code_selects():

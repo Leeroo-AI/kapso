@@ -143,12 +143,12 @@ build_wheel() {   # diagnostics to stderr, only the path on stdout
   ls "$RUN_DIR/dist"/*.whl | head -1
 }
 
-venv_command() {   # on the machine: one environment with the wheel (kapso + litellm + pyyaml) and the fixtures' deps
+venv_command() {   # on the machine: one environment with the wheel (kapso + pyyaml), the judge's litellm and the fixtures' deps
   cat <<VENV
 set -e
 python3 -m venv ~/env
 ~/env/bin/pip install -q --upgrade pip
-~/env/bin/pip install -q "/tmp/$WHEEL_NAME"
+~/env/bin/pip install -q "/tmp/$WHEEL_NAME" litellm
 for req in ~/kapso-clone/examples/*/requirements.txt; do ~/env/bin/pip install -q -r "\$req"; done
 ~/env/bin/python -c 'import numpy,pandas,litellm,yaml,kapso; print("env ok: kapso + litellm + yaml + numpy + pandas")'
 VENV

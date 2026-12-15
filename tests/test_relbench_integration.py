@@ -270,7 +270,7 @@ class TestRepoMemoryMcpMount:
             ExperimentSession,
         )
 
-        config = self._config(agent_type="aider")
+        config = self._config(agent_type="gemini")
         mounted = ExperimentSession._mount_repo_memory_mcp(config, str(tmp_path))
         assert mounted is False
         assert "mcp_servers" not in config.agent_specific

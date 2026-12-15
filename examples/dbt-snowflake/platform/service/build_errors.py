@@ -33,7 +33,7 @@ TEXT_SUFFIXES = {".sql", ".yml", ".yaml", ".md", ".csv", ".txt", ".json"}
 
 HEADER = re.compile(r"\b(Compilation|Database|Runtime|Parsing|Dependency|Validation|Internal) Error(?: in (model|snapshot|macro|test|seed|operation|analysis|sql operation) ([A-Za-z0-9_.]+))?")
 SNOWFLAKE_CODE = re.compile(r"\b(\d{6}) \(([0-9A-Z]{5})\): ?(SQL compilation error|SQL execution error|SQL access control error)?")
-SUMMARY = re.compile(r"Done\. PASS=(\d+) WARN=(\d+) ERROR=(\d+) SKIP=(\d+)(?: NO-OP=(\d+))? TOTAL=(\d+)")
+SUMMARY = re.compile(r"Done\. PASS=(\d+) WARN=(\d+) ERROR=(\d+) SKIP=(\d+)(?: NO-OP=(\d+))?(?: REUSED=\d+)? TOTAL=(\d+)")
 
 # (pattern, template, which groups are identifiers). Groups that are not identifiers are digits or fixed words.
 MESSAGES = [

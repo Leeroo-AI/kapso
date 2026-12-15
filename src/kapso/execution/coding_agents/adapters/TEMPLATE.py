@@ -215,8 +215,7 @@ class TemplateAgentCodingAgent(CodingAgentInterface):
         """
         Return True if agent handles its own git commits.
         
-        Most agents return False - ExperimentSession handles commits.
-        Only Aider returns True because it auto-commits with meaningful messages.
+        Every shipped agent returns False - ExperimentSession handles commits.
         
         If you return True:
         - Your agent MUST commit changes in generate_code()

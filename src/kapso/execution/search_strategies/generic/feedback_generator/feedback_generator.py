@@ -3,7 +3,7 @@
 # LLM-based feedback generator that validates evaluation and decides stop/continue.
 #
 # The feedback generator is a coding agent that can be any of the coding agents
-# in src/execution/coding_agents/ (aider, gemini, claude_code, openhands).
+# in src/execution/coding_agents/ (claude_code, codex, gemini, openhands).
 # Default is claude_code (adapter-resolved auth).
 #
 # It is responsible for:
@@ -62,7 +62,7 @@ class FeedbackGenerator:
     Validates evaluation and decides stop/continue.
     
     NOTE 1: The feedback generator is a coding agent that can be any of the
-    coding agents in src/execution/coding_agents/ (aider, gemini, claude_code,
+    coding agents in src/execution/coding_agents/ (claude_code, codex, gemini,
     openhands). Default is claude_code (adapter-resolved auth).
     
     NOTE 2: The feedback generator is also responsible for extracting the exact

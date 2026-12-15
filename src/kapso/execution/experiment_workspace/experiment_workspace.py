@@ -55,7 +55,7 @@ class ExperimentWorkspace:
     Creates isolated git workspaces for experimentation. Each experiment
     runs in its own branch, allowing tree-based exploration of solutions.
     
-    Supports multiple coding agents (Aider, Gemini, Claude Code, OpenHands)
+    Supports multiple coding agents (Claude Code, Codex, Gemini, OpenHands)
     through the CodingAgentConfig system.
     """
     

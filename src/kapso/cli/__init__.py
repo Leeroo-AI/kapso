@@ -27,7 +27,6 @@ from kapso import __version__
 from kapso.cli import build, compare, deploy, doctor, experience, harness, inbox, learn, report, trace, watch
 from kapso.cli.common import list_agents
 from kapso.cli.errors import install_error_hook
-from kapso.execution.coding_agents.factory import CodingAgentFactory
 
 # The verbs, in the order `kapso --help` lists them.
 VERB_MODULES = (build, harness, experience, learn, deploy, watch, trace, report, compare, inbox, doctor)
@@ -97,7 +96,6 @@ def _refuse_abbreviations(parser: argparse.ArgumentParser) -> None:
 def main():
     # The engine's own errors print their message alone (cli/errors.py).
     install_error_hook()
-    CodingAgentFactory.register_quiet_exit()
     parser = build_parser()
 
     # =========================================================================

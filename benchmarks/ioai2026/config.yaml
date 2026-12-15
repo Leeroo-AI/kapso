@@ -5,7 +5,7 @@
 #
 # Runs on a plain single-GPU VM. Credentials in the run env:
 #   - CLAUDE_CODE_OAUTH_TOKEN  (Claude Max — the Claude sessions)
-#   - OPENAI_API_KEY           (litellm utility roles + experiment-store embeddings)
+#   - OPENAI_API_KEY           (experiment-store embeddings)
 #   - ~/.kaggle/access_token   (Kaggle CLI; read by the kaggle binary itself)
 # Wall-clock budgeting is handled by the runner (orchestrator.solve
 # time_budget_minutes); the session timeouts here are per-session ceilings

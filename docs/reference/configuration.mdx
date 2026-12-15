@@ -96,7 +96,7 @@ A host is a coding-agent CLI a build may run sessions on. Each entry names the `
 | `oss_claude_code` | `base_url`, `auth_token_env` |
 | `vertex_claude_code` | `vertex_project`, `vertex_location`, `bridge_startup_timeout` |
 
-These four are the adapters with a staging for a build session (`agents.yaml` names it under `host`); the others (`gemini`, `openhands`, `aider`, `openai_compatible`) have none, so `hosts.gemini: {model: …}` is refused with the hosts a build runs on. Within the four the entries are an open namespace: a host is added by naming it. A setting the adapter does not list is refused by name. A host must be able to serve its model: `codex` serves everything but `claude-*` models, `claude_code` serves `claude-*` and nothing else, and the preflight refuses the pair before a session runs (`kapso doctor build` shows the rows). The adapters themselves are on [Coding agents](/docs/evolve/coding-agents).
+These four are the adapters with a staging for a build session (`agents.yaml` names it under `host`); the others (`gemini`, `openhands`, `openai_compatible`) have none, so `hosts.gemini: {model: …}` is refused with the hosts a build runs on. Within the four the entries are an open namespace: a host is added by naming it. A setting the adapter does not list is refused by name. A host must be able to serve its model: `codex` serves everything but `claude-*` models, `claude_code` serves `claude-*` and nothing else, and the preflight refuses the pair before a session runs (`kapso doctor build` shows the rows). The adapters themselves are on [Coding agents](/docs/evolve/coding-agents).
 
 A host no role names is never asked for: `hosts` is a table, not a session source.
 
@@ -538,7 +538,7 @@ models:
   embedding: null
 ```
 
-The OpenAI embedding model for semantic search over past experiments (`search_similar_experiments`). `null` turns it off: the experiment store is recency-only and no `OPENAI_API_KEY` is needed. Set it (for example `text-embedding-3-small`) to turn it on; `kapso doctor build` then checks for the key.
+The OpenAI embedding model for semantic search over past experiments (`search_similar_experiments`). `null` turns it off: the experiment store is recency-only and no `OPENAI_API_KEY` is needed. Set it (for example `text-embedding-3-small`) to turn it on; `kapso doctor build` then checks for the key. Embedding calls are not counted in the campaign's model spend.
 
 ## learning
 

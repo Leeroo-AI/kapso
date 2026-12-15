@@ -181,9 +181,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-레거시 aider 어댑터는 추가 기능입니다(`pip install "leeroo-kapso[aider]"`,
-Python <3.13); 기본 claude/codex 에이전트에는 추가 기능이 필요 없습니다.
-
 ### 기본 사용법
 
 핵심 동사들은 위의 사전 요구 사항 외에는 아무것도 필요로 하지 않습니다:

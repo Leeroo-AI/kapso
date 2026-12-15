@@ -27,15 +27,9 @@ keywords = ["experimentation", "autoresearch", "ai-agents", "machine-learning", 
 
 # Core dependencies — deliberately lean (onboarding audit 2026-08-26):
 # inference runs through the npm coding-agent CLIs, so the pip core is
-# config/orchestration + the embedding path + the KG clients. The aider
-# adapter moved to an optional extra: it blocked Python 3.13 installs
-# outright (no py3.13 aider-chat release) and carried most of a 777MB
-# footprint for an agent no production mode uses.
+# config/orchestration + the embedding path + the KG clients.
 dependencies = [
     "GitPython",
-    # Embeddings only since the CLI-inference conversion (2026-08-26);
-    # the old reasoning_effort pin rationale died with the completion path.
-    "litellm==1.75.0",
     "PyYAML",
     "python-dotenv",
     # MCP SDK — required by kapso.gated_mcp (gate server + all gates).
@@ -51,7 +45,8 @@ dependencies = [
     "weaviate-client>=4.0.0",
     # Token-count cap for embedding inputs (core/llm.py create_embedding)
     "tiktoken",
-    # OpenAI embeddings API
+    # OpenAI embeddings (the experiment store, the knowledge-base search) and
+    # the openai_compatible inference agent.
     "openai>=1.0.0",
     # Google Vertex AI embeddings (kg_graph_search embedding_provider "vertex"):
     # Application Default Credentials + an authorized HTTP session.
@@ -64,14 +59,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The aider adapter (legacy; requires Python <3.13). Its pinned deps
-# (litellm, openai, cffi) conflict with openhands and browser-use — do
-# not install those in the same environment.
-aider = [
-    "aider-chat>=0.35.0",
-    # cffi<2 pin aider needs; kept beside it so the core stays unpinned.
-    "cryptography<46.0.0",
-]
 mle = [
     "neo4j",
     "openai",
@@ -102,6 +89,9 @@ dev = [
     # benchmarks/relbench and its tests
     "numpy",
     "pandas",
+    # scripts/redesign/judge.py, which the unit tests import. A floor, never a
+    # pin: LiteLLM's advisories are fixed release by release.
+    "litellm>=1.104.0",
 ]
 
 [project.scripts]

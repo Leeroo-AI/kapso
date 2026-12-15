@@ -47,9 +47,10 @@ All three come from your own checkout of the benchmark, and the tests never leav
 - **A private GitHub repository** that deletes a merged branch itself ("Automatically delete head branches"),
   and the `gh` CLI logged in on both sides: stacked pull requests move onto `main` only when GitHub removes
   the branch under them.
-- **On the build's side**: Python 3.12 with `dbt-core` 1.10.22 and `dbt-snowflake` 1.10.3
-  (`repo-template/requirements.txt`), Claude Code and Codex logged in, and Kapso from this repository's
-  checkout or a release after 0.9.0: the two delivery targets read `KAPSO_SOURCE_REMOTE` and
+- **On the build's side**: Python 3.12 with `dbt-core` 1.12.8 and `dbt-snowflake` 1.12.6
+  (`repo-template/requirements.txt`; we ran 1.10.22 and 1.10.3, and these have not been run against
+  Snowflake yet), Claude Code and Codex logged in, and Kapso from this repository's checkout or a release
+  after 0.9.0: the two delivery targets read `KAPSO_SOURCE_REMOTE` and
   `KAPSO_VERIFICATION_DIR`, which 0.9.0 does not set.
 
 ## Set it up

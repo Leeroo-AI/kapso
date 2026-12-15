@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-O adaptador legado do aider é um extra (`pip install "leeroo-kapso[aider]"`,
-Python <3.13); os agentes padrão claude/codex não precisam de extras.
-
 ### Uso básico
 
 Os verbos principais não precisam de nada além dos pré-requisitos acima:

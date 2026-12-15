@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-旧版 aider 适配器是一个额外依赖（`pip install "leeroo-kapso[aider]"`，
-Python <3.13）；默认的 claude/codex 智能体不需要任何额外依赖。
-
 ### 基本用法
 
 核心动词除了上述先决条件之外不需要任何其他东西：
