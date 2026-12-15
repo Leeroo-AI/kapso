@@ -33,9 +33,6 @@ keywords = ["experimentation", "autoresearch", "ai-agents", "machine-learning", 
 # footprint for an agent no production mode uses.
 dependencies = [
     "GitPython",
-    # Embeddings only since the CLI-inference conversion (2026-08-26);
-    # the old reasoning_effort pin rationale died with the completion path.
-    "litellm==1.75.0",
     "PyYAML",
     "python-dotenv",
     # MCP SDK — required by kapso.gated_mcp (gate server + all gates).
@@ -51,7 +48,8 @@ dependencies = [
     "weaviate-client>=4.0.0",
     # Token-count cap for embedding inputs (core/llm.py create_embedding)
     "tiktoken",
-    # OpenAI embeddings API
+    # OpenAI embeddings (the experiment store, the knowledge-base search) and
+    # the openai_compatible inference agent.
     "openai>=1.0.0",
     # Google Vertex AI embeddings (kg_graph_search embedding_provider "vertex"):
     # Application Default Credentials + an authorized HTTP session.
@@ -102,6 +100,9 @@ dev = [
     # benchmarks/relbench and its tests
     "numpy",
     "pandas",
+    # scripts/redesign/judge.py, which the unit tests import. A floor, never a
+    # pin: LiteLLM's advisories are fixed release by release.
+    "litellm>=1.104.0",
 ]
 
 [project.scripts]

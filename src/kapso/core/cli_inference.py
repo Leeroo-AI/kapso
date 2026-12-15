@@ -8,12 +8,12 @@
 # CliInference is a drop-in replacement for LLMBackend at every seam that
 # previously made direct completions: the completion methods keep their
 # names and return types but run as read-only coding-agent sessions, while
-# embeddings, model-role resolution, and the cost meter delegate to an
-# inner LLMBackend (embeddings are explicitly out of scope of the
-# conversion). Callers select a role with one `role=` kwarg; the role's
-# spec (cli, model, effort, sandbox, web_search, timeout) comes from the
-# effective config's `inference:` block (kapso.core.config.load_config:
-# the packaged defaults with the override file over them).
+# embeddings and model-role resolution delegate to an inner LLMBackend
+# (embeddings are explicitly out of scope of the conversion). Callers
+# select a role with one `role=` kwarg; the role's spec (cli, model,
+# effort, sandbox, web_search, timeout) comes from the effective config's
+# `inference:` block (kapso.core.config.load_config: the packaged defaults
+# with the override file over them).
 
 import tempfile
 from pathlib import Path
@@ -31,9 +31,9 @@ class CliInference:
     Completion methods run one read-only session each and return the
     session's final output text. Empty output or a failed session RAISES
     (Rule 2): a silent empty completion is how the research gate once
-    poisoned an entire E2E run. Embeddings / resolve_model /
-    get_cumulative_cost delegate to the inner LLMBackend so existing
-    consumers (experiment store, budget meter) keep working unchanged.
+    poisoned an entire E2E run. Embeddings and resolve_model delegate to
+    the inner LLMBackend; the cost meter counts the sessions (an embedding
+    costs about a tenth of a cent at most and is not metered).
     """
 
     def __init__(
@@ -205,4 +205,4 @@ class CliInference:
         return self._backend.resolve_model(model, default_role=default_role)
 
     def get_cumulative_cost(self) -> float:
-        return self._backend.get_cumulative_cost() + self._cli_cost
+        return self._cli_cost

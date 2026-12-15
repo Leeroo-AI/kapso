@@ -1,12 +1,17 @@
 """Hermetic tests for shared model routing and LLM retry behavior."""
 
-from types import SimpleNamespace
+import json
 
+import httpx
+import openai
 import pytest
+from openai import OpenAI
 
 import kapso.core.llm as llm_module
+from kapso.core.api_endpoint import openai_compatible_options
 from kapso.core.llm import (
     LLMBackend,
+    LLMRetryError,
     ModelRouter,
     RetryPolicy,
     is_transient_llm_error,
@@ -139,27 +144,50 @@ def test_request_timeout_must_be_positive():
         LLMBackend(retry_policy={"request_timeout_seconds": 0})
 
 
-def embedding_response(vector, cost=0.0):
-    return SimpleNamespace(
-        data=[{"embedding": list(vector)}],
-        _hidden_params={"response_cost": cost},
-    )
+@pytest.fixture
+def provider(monkeypatch):
+    """The real SDK over a scripted transport: `provider(*statuses)` answers
+    each request with the next status, then 200 with the vector [0.1, 0.2],
+    and returns the list the requests land in (the body, with its `url`)."""
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://ambient.test/v1")
+
+    def script(*statuses):
+        pending, requests = list(statuses), []
+
+        def respond(request):
+            requests.append(
+                {"url": str(request.url), **json.loads(request.content)}
+            )
+            status = pending.pop(0) if pending else 200
+            if status != 200:
+                # The SDK waits as long as the provider asks between its tries.
+                return httpx.Response(
+                    status, headers={"retry-after-ms": "1"},
+                    json={"error": {"message": f"status {status}"}},
+                )
+            return httpx.Response(200, json={
+                "object": "list",
+                "model": requests[-1]["model"],
+                "data": [{"object": "embedding", "index": 0, "embedding": [0.1, 0.2]}],
+                "usage": {"prompt_tokens": 1, "total_tokens": 1},
+            })
+
+        monkeypatch.setattr(llm_module, "OpenAI", lambda **options: OpenAI(
+            **options, http_client=httpx.Client(transport=httpx.MockTransport(respond))))
+        return requests
+
+    return script
 
 
-def test_create_embedding_routes_role_and_caps_at_provider_limit(monkeypatch):
+def test_create_embedding_routes_role_and_caps_at_provider_limit(provider):
     """Embedding inputs are truncated to the provider's 8192-token hard cap
     (user-approved 2026-07-28): an over-cap request raises a non-transient
     400 that would kill a campaign at bookkeeping. Under-cap inputs pass
     through byte-identical."""
     import tiktoken
 
-    calls = []
-
-    def fake_embedding(**kwargs):
-        calls.append(kwargs)
-        return embedding_response([0.1, 0.2], cost=0.001)
-
-    monkeypatch.setattr(llm_module, "embedding", fake_embedding)
+    calls = provider()
     backend = LLMBackend(
         models={"embedding": "text-embedding-3-small"},
         retry_policy=no_jitter_policy(),
@@ -169,6 +197,10 @@ def test_create_embedding_routes_role_and_caps_at_provider_limit(monkeypatch):
     over_cap = "solution body " * 5000  # ~15k tokens, over the 8192 cap
     vector = backend.create_embedding(over_cap)
     assert vector == [0.1, 0.2]
+    # The endpoint is the config's, never an ambient OPENAI_BASE_URL.
+    assert calls[0]["url"] == (
+        openai_compatible_options()["base_url"] + "/embeddings"
+    )
     assert calls[0]["model"] == "text-embedding-3-small"
     sent = calls[0]["input"][0]
     assert len(encoder.encode(sent)) == llm_module.EMBEDDING_MAX_TOKENS
@@ -179,17 +211,10 @@ def test_create_embedding_routes_role_and_caps_at_provider_limit(monkeypatch):
     under_cap = "short document"
     backend.create_embedding(under_cap)
     assert calls[1]["input"] == [under_cap]
-    assert backend.get_cumulative_cost() == pytest.approx(0.002)
 
 
-def test_create_embedding_default_role_and_explicit_override(monkeypatch):
-    calls = []
-
-    def fake_embedding(**kwargs):
-        calls.append(kwargs)
-        return embedding_response([1.0])
-
-    monkeypatch.setattr(llm_module, "embedding", fake_embedding)
+def test_create_embedding_default_role_and_explicit_override(provider):
+    calls = provider()
     backend = LLMBackend(
         models={"embedding": "text-embedding-3-small"},
         retry_policy=no_jitter_policy(),
@@ -221,30 +246,28 @@ def test_a_null_route_turns_the_role_off_with_no_built_in_model():
     assert LLMBackend(models={"embedding": "m"}).embedding_model == "m"
 
 
-def test_create_embedding_retries_transient_then_raises_loud(monkeypatch):
-    attempts = []
+def test_create_embedding_retries_transient_then_raises_loud(provider):
+    def backend():
+        return LLMBackend(
+            models={"embedding": "text-embedding-3-small"},
+            retry_policy=no_jitter_policy(max_attempts=2),
+            sleep_fn=lambda _s: None,
+        )
 
-    def fake_embedding(**kwargs):
-        attempts.append(1)
-        if len(attempts) == 1:
-            raise StatusError(503)
-        return embedding_response([0.5])
+    # An outage longer than the SDK's own tries is the policy's to retry.
+    one_attempt = 1 + openai.DEFAULT_MAX_RETRIES
+    calls = provider(*[503] * one_attempt)
+    assert backend().create_embedding("x") == [0.1, 0.2]
+    assert len(calls) == one_attempt + 1
 
-    monkeypatch.setattr(llm_module, "embedding", fake_embedding)
-    backend = LLMBackend(
-        models={"embedding": "text-embedding-3-small"},
-        retry_policy=no_jitter_policy(max_attempts=2),
-        sleep_fn=lambda _s: None,
-    )
-    assert backend.create_embedding("x") == [0.5]
-    assert len(attempts) == 2
+    provider(*[503] * 2 * one_attempt)
+    with pytest.raises(LLMRetryError, match="after 2 attempt"):
+        backend().create_embedding("x")
 
-    def auth_error(**kwargs):
-        raise AuthenticationError("no credentials")
-
-    monkeypatch.setattr(llm_module, "embedding", auth_error)
-    with pytest.raises(AuthenticationError):
-        backend.create_embedding("x")
+    calls = provider(401)
+    with pytest.raises(openai.AuthenticationError):
+        backend().create_embedding("x")
+    assert len(calls) == 1
 
 
 def test_completion_surface_is_gone_from_llm_backend():

@@ -7,7 +7,7 @@
 # on every cold start of the MCP server subprocess.
 #
 # Nothing is re-exported here either: a `from kapso.core import LLMBackend`
-# imported litellm on every cold start of the package — a second and a half
-# of the MCP server's startup, which Codex bounds at ten seconds — for the
-# config loader's sake. Callers import `kapso.core.llm` and
+# imported the model SDKs on every cold start of the package, inside the MCP
+# server's startup, which Codex bounds at ten seconds, for the config
+# loader's sake. Callers import `kapso.core.llm` and
 # `kapso.core.config` by name.

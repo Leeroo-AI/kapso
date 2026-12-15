@@ -5,7 +5,6 @@
 # - Provides default configurations for each agent
 # - Allows runtime registration of custom agents
 
-import atexit
 import importlib
 import logging
 import warnings
@@ -227,11 +226,6 @@ class CodingAgentFactory:
         return sorted(cls._registry.keys())
     
     @classmethod
-    def register_quiet_exit(cls) -> None:
-        """Suppress third-party exit-time warning noise (idempotent)."""
-        register_quiet_exit()
-
-    @classmethod
     def is_available(cls, name: str) -> bool:
         """
         Check if an agent type is registered.
@@ -342,26 +336,3 @@ def _register_from_yaml() -> None:
 
 # Auto-register on module import
 _register_from_yaml()
-
-# litellm's atexit cleanup warns "There is no current event loop" AT
-# PROCESS EXIT, and dependency imports keep prepending warning filters
-# that shadow the package-level ignore. The fix must be the LAST atexit
-# registration (LIFO runs it first, re-asserting the filter right before
-# litellm's hook fires) — so entry points call register_quiet_exit()
-# AFTER all imports settle (cli main, Kapso.__init__), not import time.
-_QUIET_EXIT_REGISTERED = False
-
-
-def _reassert_exit_warning_filter() -> None:
-    warnings.filterwarnings(
-        "ignore", category=DeprecationWarning,
-        message="There is no current event loop",
-    )
-
-
-def register_quiet_exit() -> None:
-    """Suppress third-party exit-time warning noise; idempotent."""
-    global _QUIET_EXIT_REGISTERED
-    if not _QUIET_EXIT_REGISTERED:
-        atexit.register(_reassert_exit_warning_filter)
-        _QUIET_EXIT_REGISTERED = True

@@ -1,4 +1,4 @@
-"""Unified LLM model routing, retry behavior, and cost tracking."""
+"""Unified LLM model routing and retry behavior."""
 
 from __future__ import annotations
 
@@ -10,11 +10,10 @@ from dataclasses import asdict, dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
 import tiktoken
-from litellm import embedding
+from openai import OpenAI
 
-# Suppress verbose LiteLLM logs.
-logging.getLogger("LiteLLM").setLevel(logging.WARNING)
-logging.getLogger("litellm").setLevel(logging.WARNING)
+from kapso.core.api_endpoint import openai_compatible_options, validate_api_base_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -254,7 +253,7 @@ def is_transient_llm_error(error: Exception) -> bool:
 
 
 class LLMBackend:
-    """Embedding backend with bounded retries and cost tracking."""
+    """OpenAI embeddings with bounded retries."""
 
     def __init__(
         self,
@@ -270,10 +269,7 @@ class LLMBackend:
         self.retry_policy = RetryPolicy.from_config(retry_policy)
         self._sleep = sleep_fn or time.sleep
         self._random = random_fn or random.random
-        self._cumulative_cost = 0.0
-
-    def get_cumulative_cost(self) -> float:
-        return self._cumulative_cost
+        self._client: Optional[OpenAI] = None
 
     @property
     def embedding_model(self) -> Optional[str]:
@@ -288,12 +284,18 @@ class LLMBackend:
     ) -> str:
         return self.model_router.resolve(model, default_role=default_role)
 
-    def _record_cost(self, response: Any) -> None:
-        hidden = getattr(response, "_hidden_params", None)
-        if isinstance(hidden, Mapping):
-            cost = hidden.get("response_cost")
-            if isinstance(cost, (int, float)) and not isinstance(cost, bool):
-                self._cumulative_cost += float(cost)
+    def _openai(self) -> OpenAI:
+        """The client, built at the first embedding: embeddings are off by
+        default, and the SDK refuses to construct without a key. The endpoint
+        is always passed: the SDK otherwise reads OPENAI_BASE_URL."""
+        if self._client is None:
+            self._client = OpenAI(
+                base_url=validate_api_base_url(
+                    openai_compatible_options()["base_url"]
+                ),
+                timeout=self.retry_policy.request_timeout_seconds,
+            )
+        return self._client
 
     def _run_sync(
         self,
@@ -303,9 +305,7 @@ class LLMBackend:
     ) -> Any:
         for attempt in range(1, self.retry_policy.max_attempts + 1):
             try:
-                response = call()
-                self._record_cost(response)
-                return response
+                return call()
             except KeyboardInterrupt:
                 raise
             except Exception as error:
@@ -334,8 +334,7 @@ class LLMBackend:
     # Completions were removed 2026-08-26 (cli-only-inference-design):
     # every non-embedding completion now runs as a coding-agent CLI
     # session via kapso.core.cli_inference.CliInference. This backend
-    # survives for embeddings, model-role resolution, and the cost
-    # meter only.
+    # survives for embeddings and model-role resolution only.
 
     def create_embedding(
         self,
@@ -365,10 +364,8 @@ class LLMBackend:
         response = self._run_sync(
             "embedding",
             resolved,
-            lambda: embedding(
-                model=resolved,
-                input=[text],
-                timeout=self.retry_policy.request_timeout_seconds,
+            lambda: self._openai().embeddings.create(
+                model=resolved, input=[text]
             ),
         )
-        return list(response.data[0]["embedding"])
+        return list(response.data[0].embedding)
