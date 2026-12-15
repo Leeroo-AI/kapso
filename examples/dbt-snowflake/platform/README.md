@@ -10,7 +10,7 @@ else of this directory, and nothing of the benchmark's checkout, belongs on a bu
 | Path | What it is |
 |---|---|
 | `config.example.json` | the one config file: copy it to `config.json` beside it and fill it in (below) |
-| `requirements.txt` | the packages, at the versions we ran |
+| `requirements.txt` | the packages, pinned; its header names the versions we ran |
 | `service/server.py` | the service: `POST /runs`, `GET /runs/<id>`, `GET /health`, `POST /dev/reset`, `POST /releases`, `GET /releases/<id>`, `POST /releases/<id>/publish`, `POST /releases/<id>/rollback`, `GET /production` |
 | `service/check_runner.py` | one ticket's check: a container from the benchmark's base image, the ticket's recipe, the task's own tests |
 | `service/pool.py` | the check databases: zero-copy clones of the source, reused, reset and verified after every check |
@@ -115,8 +115,8 @@ file (three lines, in the table above) and, if you want the keys somewhere parti
    (Snowflake)": extract `retail.duckdb` from the base image and run `base-image/migrate_duckdb.py` on it. It
    creates `DBT_BENCH_RETAIL`. Our load on 2026-10-26 uploaded 3,492 of 3,493 tables in 20 schemas
    (`MAIN.STG_SAP__GOODS_MOVEMENTS` failed on a DuckDB numeric overflow; no ticket reads it) and the day was
-   billed 4.1 credits. With snowflake-connector-python 3.18 the loader needs `SNOWFLAKE_HOST` set
-   (`<account>.snowflakecomputing.com`): it passes `host=None` otherwise.
+   billed 4.1 credits. The loader needs `SNOWFLAKE_HOST` set (`<account>.snowflakecomputing.com`): it passes
+   `host=None` otherwise, which the connector does not replace.
 2. **The identities and their warehouses**: `venv/bin/python snowflake/setup_principals.py`.
 3. **The first fix, ownership**: `venv/bin/python snowflake/setup_check_source.py`. The loader leaves every
    table owned by the role that ran it, and a clone keeps that, so a check could not replace a model's table

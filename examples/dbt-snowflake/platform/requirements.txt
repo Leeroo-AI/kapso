@@ -1,7 +1,9 @@
-# The platform service (checks, development reset, releases) and the Snowflake setup scripts.
-# The versions we ran, on Python 3.12.
-snowflake-connector-python==3.18.1
-cryptography==46.0.0
+# The platform service (checks, development reset, releases) and the Snowflake setup scripts, on Python 3.12.
+# We ran the example on snowflake-connector-python 3.18.1, cryptography 46.0.0, dbt-core 1.10.22 and
+# dbt-snowflake 1.10.3. The versions below fix their published vulnerabilities and have not been run against
+# Snowflake yet.
+snowflake-connector-python==4.8.1
+cryptography==51.0.1
 # The release service builds what is merged with dbt as the release identity.
-dbt-core==1.10.22
-dbt-snowflake==1.10.3
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
