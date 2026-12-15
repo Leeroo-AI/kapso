@@ -19,35 +19,11 @@
 
 # Default agent when none specified.
 #
-# This must name an agent that a default install can actually run. aider is an
-# optional extra (`pip install "leeroo-kapso[aider]"`, Python <3.13), so it is
-# absent from a standard install and naming it here advertised a default that
-# could not be selected. claude_code is what both shipped config modes use.
+# This must name an agent that a default install can actually run; claude_code
+# is what both shipped config modes use.
 default_agent: claude_code
 
 agents:
-  # ============================================================================
-  # Aider - Git-centric pair programming agent
-  # ============================================================================
-  aider:
-    description: "Git-centric pair programming agent with diff-based editing"
-    adapter_class: "AiderCodingAgent"
-    adapter_module: "kapso.execution.coding_agents.adapters.aider_agent"
-    # The model family the adapter can be asked for (claude, openai, any)
-    # and the keys a host entry may set for it (the config's hosts table).
-    serves: any
-    settings: []
-    supports_native_git: true
-    env_vars:
-      - "OPENAI_API_KEY"
-    install_command: "pip install aider-chat"
-    documentation_url: "https://aider.chat/docs/"
-    agent_specific:
-      # Edit format: "diff" (default), "whole", "udiff"
-      edit_format: "diff"
-      # Whether Aider auto-commits after edits
-      auto_commits: true
-
   # ============================================================================
   # Gemini - Google Gemini SDK for code generation
   # ============================================================================

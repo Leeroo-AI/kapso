@@ -1,6 +1,6 @@
 # Pluggable Coding Agents
 
-This module provides a **plug-and-play architecture** for integrating different coding agents into the ML Kapso system. The orchestrator can seamlessly switch between agents like Aider, Gemini, Claude Code, and OpenHands.
+This module provides a **plug-and-play architecture** for integrating different coding agents into the ML Kapso system. The orchestrator can seamlessly switch between agents like Claude Code, Codex, Gemini, and OpenHands.
 
 ## Quick Start
 
@@ -11,10 +11,10 @@ from kapso.agents.coding_agents import CodingAgentFactory, CodingAgentConfig
 
 # List available agents
 print(CodingAgentFactory.list_available())
-# Output: ['aider', 'claude_code', 'gemini', 'openhands']
+# Output: ['claude_code', 'codex', 'gemini', 'openai_compatible', 'openhands', 'oss_claude_code', 'vertex_claude_code']
 
 # Create agent with defaults from agents.yaml
-config = CodingAgentFactory.build_config(agent_type="aider")
+config = CodingAgentFactory.build_config(agent_type="claude_code")
 agent = CodingAgentFactory.create(config)
 
 # Or specify custom settings
@@ -32,7 +32,6 @@ agent = CodingAgentFactory.create(config)
 
 ```bash
 # Run with specific agent
-python -m benchmarks.mle.runner -c competition-name -d aider
 python -m benchmarks.mle.runner -c competition-name -d gemini
 python -m benchmarks.mle.runner -c competition-name -d claude_code
 
@@ -44,7 +43,6 @@ python -m benchmarks.mle.runner --list-agents
 
 | Agent | Description | Native Git | Install |
 |-------|-------------|------------|---------|
-| **aider** | Git-centric pair programming with diff editing | ✅ | `pip install aider-chat` |
 | **gemini** | Google Gemini SDK for code generation | ❌ | `pip install google-generativeai` |
 | **claude_code** | Anthropic Claude Code CLI for complex refactoring | ❌ | `npm install -g @anthropic-ai/claude-code` |
 | **openhands** | OpenHands agent with sandboxed execution | ❌ | `pip install openhands-ai litellm` |
@@ -62,7 +60,6 @@ src/agents/coding_agents/
 └── adapters/
     ├── __init__.py
     ├── TEMPLATE.py          # ⭐ Template for new agents
-    ├── aider_agent.py
     ├── gemini_agent.py
     ├── claude_code_agent.py
     └── openhands_agent.py
@@ -208,7 +205,7 @@ Configuration passed to agents:
 ```python
 @dataclass
 class CodingAgentConfig:
-    agent_type: str        # "aider", "gemini", etc.
+    agent_type: str        # "claude_code", "gemini", etc.
     model: str             # Primary model
     debug_model: str       # Debug/fix model
     workspace: str         # Working directory
@@ -241,7 +238,6 @@ Each agent requires specific environment variables:
 
 | Agent | Required Variables |
 |-------|-------------------|
-| aider | `OPENAI_API_KEY` |
 | gemini | `GOOGLE_API_KEY` |
 | claude_code | `ANTHROPIC_API_KEY` |
 | openhands | `OPENAI_API_KEY` |
@@ -256,7 +252,7 @@ Agents should **NOT** handle git operations. The `ExperimentSession` class manag
 - Committing changes
 - Pushing to remote
 
-Exception: Aider has `supports_native_git() = True` because it auto-commits.
+An agent that commits its own work declares it by returning `True` from `supports_native_git()`; no shipped agent does.
 
 ### 2. Commit Messages are Generated
 
@@ -288,7 +284,7 @@ pip install google-generativeai
 ### Unknown Agent Type
 
 ```
-ValueError: Unknown coding agent: 'my_agent'. Available agents: aider, claude_code, gemini, openhands
+ValueError: Unknown coding agent: 'my_agent'. Available agents: claude_code, codex, gemini, openai_compatible, openhands, oss_claude_code, vertex_claude_code
 ```
 
 **Fix:** Check `agents.yaml` entry and adapter file exist.

@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-舊版的 aider 轉接器屬於額外套件（`pip install "leeroo-kapso[aider]"`，
-Python <3.13）；預設的 claude/codex 代理不需要任何額外套件。
-
 ### 基本用法
 
 核心動詞除了上述先決條件外不需要其他東西：

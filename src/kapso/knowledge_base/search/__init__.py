@@ -55,7 +55,7 @@ from kapso.knowledge_base.search.factory import (
 # KGGraphSearch and wiki parsers are loaded lazily.
 #
 # Why: kg_graph_search.py imports kapso.core.llm which triggers the full
-# execution stack (CodingAgentFactory, aider, etc.) — adding ~4-5
+# execution stack (CodingAgentFactory etc.) — adding ~4-5
 # seconds to the MCP server cold start. The MCP server only needs the base
 # types above, not KGGraphSearch itself (backends.py handles that lazily).
 _LAZY = {

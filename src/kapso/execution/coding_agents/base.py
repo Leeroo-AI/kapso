@@ -19,7 +19,7 @@ class CodingResult:
     Standardized result from any coding agent.
     
     All coding agents return this structure regardless of their
-    internal implementation (Aider, Gemini, Claude Code, OpenHands).
+    internal implementation (Claude Code, Codex, Gemini, OpenHands).
     """
     # Whether the code generation succeeded
     success: bool
@@ -55,7 +55,7 @@ class CodingAgentConfig:
     
     Parsed from config.yaml's coding_agent section.
     """
-    # Agent type: "aider", "gemini", "claude_code", "openhands"
+    # Agent type: "claude_code", "codex", "gemini", "openhands"
     agent_type: str
     
     # Primary model for implementation (e.g., "o3", "gemini-2.0-flash")
@@ -72,7 +72,6 @@ class CodingAgentConfig:
     
     # Agent-specific configuration options
     # Examples:
-    #   Aider: {"edit_format": "diff"}
     #   Claude Code: {"claude_md_path": "CLAUDE.md"}
     #   OpenHands: {"sandbox_type": "docker"}
     agent_specific: Dict[str, Any] = field(default_factory=dict)
@@ -198,8 +197,7 @@ class CodingAgentInterface(ABC):
         Used by ExperimentSession to decide whether to commit
         after generate_code() calls.
         
-        - Aider: True (auto-commits with use_git=True)
-        - Gemini/Claude/OpenHands: False (session commits)
+        Every shipped agent returns False: the session commits.
         
         Returns:
             True if agent auto-commits, False otherwise

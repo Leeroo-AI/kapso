@@ -36,7 +36,7 @@ class ExperimentSession:
     """
     Experiment session with pluggable coding agent.
     
-    Supports multiple coding agents (Aider, Gemini, Claude Code, OpenHands)
+    Supports multiple coding agents (Claude Code, Codex, Gemini, OpenHands)
     through the CodingAgentInterface abstraction.
     
     This class owns ALL git operations:

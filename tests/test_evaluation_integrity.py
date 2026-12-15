@@ -141,7 +141,7 @@ def test_strategy_setup_tracks_the_exact_provided_suite_before_mutation(
         problem_handler=SimpleNamespace(),
         llm=SimpleNamespace(),
         coding_agent_config=CodingAgentConfig(
-            agent_type="aider",
+            agent_type="gemini",
             model="test",
             debug_model="test",
         ),

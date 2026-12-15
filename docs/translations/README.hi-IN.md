@@ -182,9 +182,6 @@ conda create -n kapso python=3.12 && conda activate kapso
 pip install -e .
 ```
 
-पुराना aider एडाप्टर एक एक्स्ट्रा है (`pip install "leeroo-kapso[aider]"`,
-Python <3.13); डिफ़ॉल्ट claude/codex एजेंटों को किसी एक्स्ट्रा की ज़रूरत नहीं।
-
 ### बुनियादी उपयोग
 
 मुख्य क्रियाओं को ऊपर दी गई पूर्वापेक्षाओं के अलावा कुछ नहीं चाहिए:

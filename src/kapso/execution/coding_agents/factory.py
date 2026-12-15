@@ -7,7 +7,6 @@
 
 import importlib
 import logging
-import warnings
 from typing import Dict, Type, List, Any, Optional
 
 from kapso.core.agent_manifest import load_agent_manifest
@@ -17,9 +16,6 @@ from kapso.execution.coding_agents.base import (
     CodingAgentConfig,
 )
 
-# Suppress third-party warnings before adapter discovery imports optional deps.
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="pydub")
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="aider")
 logger = logging.getLogger(__name__)
 
 
@@ -327,8 +323,8 @@ def _register_from_yaml() -> None:
             agent_class = getattr(module, class_name)
             CodingAgentFactory.register(agent_name, agent_class)
         except ImportError as e:
-            # Dependency not installed — expected for optional-extra agents
-            # (e.g. aider); `kapso doctor` and --list-agents surface it.
+            # Dependency not installed — expected for an agent whose package
+            # the core does not bring; --list-agents surfaces it.
             logger.info("%s not available (import): %s", agent_name, e)
         except AttributeError as e:
             logger.warning("%s not available (class): %s", agent_name, e)

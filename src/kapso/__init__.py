@@ -15,11 +15,6 @@
 # CLI:
 #     kapso build --brief kapso-brief.md --output ../campaign --detach
 
-# Suppress deprecation warnings from third-party dependencies (e.g., pydub's audioop)
-import warnings
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="pydub")
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="aider")
-
 # All public symbols are loaded lazily via __getattr__.
 #
 # Why lazy? The MCP server subprocess (gated_mcp.server) imports from this

@@ -17,11 +17,10 @@ A coding agent is what actually writes the code during an experiment. Kapso driv
 | `openhands` | OpenHands agent SDK with a sandboxed execution environment | any, such as `gpt-4.1-mini` | `pip install openhands-ai litellm` |
 | `oss_claude_code` | Claude Code CLI driven by an OSS model over an Anthropic-compatible endpoint | any, such as `glm-5p2` | `npm install -g @anthropic-ai/claude-code` |
 | `vertex_claude_code` | Claude Code CLI driven by a Vertex AI Model Garden open model through a local LiteLLM bridge | any, such as `zai-org/glm-5.2-maas` | `npm install -g @anthropic-ai/claude-code && pip install 'litellm[proxy]>=1.103' google-cloud-aiplatform` |
-| `aider` | Git-centric diff-based editing. Legacy, and needs Python 3.12 or older | any | `pip install "leeroo-kapso[aider]"` |
 
 An agent runs a build's sessions as a host: an entry of the config's `hosts` table naming the model it is asked for and its own settings. The packaged table names `claude_code` with `claude-opus-5` and `codex` with `gpt-5.6-sol`, and `search_strategy.params.host` makes `claude_code` the host every role runs on unless the role names its own `cli`; `kapso build --coding-agent codex` moves the default host for a campaign. A host must be able to serve its model: the preflight refuses `codex` asked for a `claude-*` model before a session runs. See [Configuration](/docs/reference/configuration#hosts).
 
-An agent is only registered if its dependencies import, so `aider` is absent from a default install and `kapso --list-agents` shows six. Run that command to see what is actually available on your machine — it prints each registered agent with its description, install command and the environment variables it reads:
+An agent is only registered if its dependencies import; a default install registers these six and the text-only [`openai_compatible`](#openai-compatible-api). Run `kapso --list-agents` to see what is actually available on your machine — it prints each registered agent with its description, install command and the environment variables it reads:
 
 ```bash
 kapso --list-agents
@@ -149,10 +148,6 @@ Set `GOOGLE_API_KEY` in `.env`.
 ## OpenHands
 
 Sandboxed, Docker-backed execution with full system access inside the sandbox.
-
-<Warning>
-  OpenHands conflicts with the `aider` extra on `litellm`, `openai` and `cffi`. Install it in a separate environment, never alongside `leeroo-kapso[aider]`.
-</Warning>
 
 ```bash
 conda create -n openhands_env python=3.12
@@ -425,7 +420,7 @@ def supports_native_git(self) -> bool:
     return False  # let ExperimentSession handle commits
 ```
 
-Every shipped agent returns `False` except `aider`, which auto-commits.
+Every shipped agent returns `False`.
 
 ## What capabilities does an agent report?
 

@@ -73,7 +73,6 @@ CLI_BINARIES = {
     "oss_claude_code": "claude",
     "vertex_claude_code": "claude",
     "codex": "codex",
-    "aider": "aider",
 }
 
 VERBS = ("build", "learn", "deploy", "experience")

@@ -1,13 +1,13 @@
 # Pluggable Coding Agents Module
 #
 # This module provides a pluggable architecture for different coding agents
-# (Aider, Gemini CLI, Claude Code, OpenHands) that can be swapped in the
+# (Claude Code, Codex, Gemini, OpenHands) that can be swapped in the
 # orchestrator's experiment loop.
 #
 # Usage:
 #   from kapso.execution.coding_agents import CodingAgentFactory, CodingAgentConfig
 #   
-#   config = CodingAgentConfig(agent_type="aider", model="o3", ...)
+#   config = CodingAgentConfig(agent_type="claude_code", model="claude-opus-5", ...)
 #   agent = CodingAgentFactory.create(config)
 
 from kapso.execution.coding_agents.base import (
