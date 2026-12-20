@@ -17,14 +17,11 @@
 <p align="center">
   <a href="https://docs.leeroo.com/docs">Подробнее</a> ·
   <a href="https://www.youtube.com/watch?v=W4FHlza1fRs">Смотреть демо</a> ·
-  <a href="https://discord.gg/hqVbPNNEZM">Присоединяйтесь к Discord</a> ·
   <a href="https://leeroo.com">Сайт</a>
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/leeroo-kapso/"><img src="https://img.shields.io/pypi/v/leeroo-kapso?color=blue" alt="PyPI"></a>
-  <a href="https://discord.gg/hqVbPNNEZM"><img src="https://dcbadge.limes.pink/api/server/hqVbPNNEZM?style=flat" alt="Discord"></a>
-  <a href="https://github.com/leeroo-ai/kapso"><img src="https://img.shields.io/github/commit-activity/m/leeroo-ai/kapso" alt="GitHub commit activity"></a>
   <a href="https://www.ycombinator.com/companies/leeroo"><img src="https://img.shields.io/badge/Y%20Combinator-P25-orange?logo=ycombinator&logoColor=white" alt="Y Combinator P25"></a>
   <a href="https://news.ycombinator.com/item?id=50471281"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhacker-news.firebaseio.com%2Fv0%2Fitem%2F50471281.json&query=%24.score&label=Show%20HN&suffix=%20points&color=ff6600&logo=ycombinator&logoColor=white" alt="Show HN points"></a>
 </p>
@@ -369,7 +366,6 @@ preflight:
   claude mcp add kapso -- kapso-mcp   # Claude Code
   codex mcp add kapso -- kapso-mcp    # Codex CLI; затем `startup_timeout_sec = 60` в [mcp_servers.kapso] в ~/.codex/config.toml (десяти секунд Codex мало на занятой машине)
   ```
-- **Сообщество**: [Discord](https://discord.gg/hqVbPNNEZM)
 - **Сайт**: [leeroo.com](https://leeroo.com)
 
 

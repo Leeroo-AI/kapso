@@ -144,7 +144,6 @@ kapso/
 
 ## Getting Help
 
-- **Discord**: [Join our community](https://discord.gg/hqVbPNNEZM)
 - **Issues**: Open a GitHub issue for bugs or feature requests
 - **Documentation**: [docs.leeroo.com](https://docs.leeroo.com)
 

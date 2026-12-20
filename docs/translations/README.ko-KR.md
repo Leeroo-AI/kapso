@@ -17,14 +17,11 @@
 <p align="center">
   <a href="https://docs.leeroo.com/docs">더 알아보기</a> ·
   <a href="https://www.youtube.com/watch?v=W4FHlza1fRs">데모 보기</a> ·
-  <a href="https://discord.gg/hqVbPNNEZM">Discord 참여</a> ·
   <a href="https://leeroo.com">웹사이트</a>
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/leeroo-kapso/"><img src="https://img.shields.io/pypi/v/leeroo-kapso?color=blue" alt="PyPI"></a>
-  <a href="https://discord.gg/hqVbPNNEZM"><img src="https://dcbadge.limes.pink/api/server/hqVbPNNEZM?style=flat" alt="Discord"></a>
-  <a href="https://github.com/leeroo-ai/kapso"><img src="https://img.shields.io/github/commit-activity/m/leeroo-ai/kapso" alt="GitHub commit activity"></a>
   <a href="https://www.ycombinator.com/companies/leeroo"><img src="https://img.shields.io/badge/Y%20Combinator-P25-orange?logo=ycombinator&logoColor=white" alt="Y Combinator P25"></a>
   <a href="https://news.ycombinator.com/item?id=50471281"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhacker-news.firebaseio.com%2Fv0%2Fitem%2F50471281.json&query=%24.score&label=Show%20HN&suffix=%20points&color=ff6600&logo=ycombinator&logoColor=white" alt="Show HN points"></a>
 </p>
@@ -368,7 +365,6 @@ preflight:
   claude mcp add kapso -- kapso-mcp   # Claude Code
   codex mcp add kapso -- kapso-mcp    # Codex CLI; 그다음 ~/.codex/config.toml의 [mcp_servers.kapso] 아래에 `startup_timeout_sec = 60` 추가 (Codex의 십 초는 바쁜 머신에서는 짧습니다)
   ```
-- **커뮤니티**: [Discord](https://discord.gg/hqVbPNNEZM)
 - **웹사이트**: [leeroo.com](https://leeroo.com)
 
 

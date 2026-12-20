@@ -17,14 +17,11 @@
 <p align="center">
   <a href="https://docs.leeroo.com/docs">了解更多</a> ·
   <a href="https://www.youtube.com/watch?v=W4FHlza1fRs">觀看示範</a> ·
-  <a href="https://discord.gg/hqVbPNNEZM">加入 Discord</a> ·
   <a href="https://leeroo.com">官方網站</a>
 </p>
 
 <p align="center">
   <a href="https://pypi.org/project/leeroo-kapso/"><img src="https://img.shields.io/pypi/v/leeroo-kapso?color=blue" alt="PyPI"></a>
-  <a href="https://discord.gg/hqVbPNNEZM"><img src="https://dcbadge.limes.pink/api/server/hqVbPNNEZM?style=flat" alt="Discord"></a>
-  <a href="https://github.com/leeroo-ai/kapso"><img src="https://img.shields.io/github/commit-activity/m/leeroo-ai/kapso" alt="GitHub commit activity"></a>
   <a href="https://www.ycombinator.com/companies/leeroo"><img src="https://img.shields.io/badge/Y%20Combinator-P25-orange?logo=ycombinator&logoColor=white" alt="Y Combinator P25"></a>
   <a href="https://news.ycombinator.com/item?id=50471281"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhacker-news.firebaseio.com%2Fv0%2Fitem%2F50471281.json&query=%24.score&label=Show%20HN&suffix=%20points&color=ff6600&logo=ycombinator&logoColor=white" alt="Show HN points"></a>
 </p>
@@ -368,7 +365,6 @@ preflight:
   claude mcp add kapso -- kapso-mcp   # Claude Code
   codex mcp add kapso -- kapso-mcp    # Codex CLI；接著在 ~/.codex/config.toml 的 [mcp_servers.kapso] 下加上 `startup_timeout_sec = 60`（Codex 的十秒在忙碌的機器上太短）
   ```
-- **社群**：[Discord](https://discord.gg/hqVbPNNEZM)
 - **官方網站**：[leeroo.com](https://leeroo.com)
 
 
