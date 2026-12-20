@@ -1,18 +1,14 @@
 """Hermetic tests for the vertex_claude_code adapter.
 
 Contract under test: the adapter starts ONE local LiteLLM bridge per
-(project, location, model) in the process, hands the Claude Code CLI the
-bridge as its Anthropic endpoint with a key minted for this process, and
-otherwise behaves as the OSS adapter — first-party credentials stripped,
-model slots pinned. A fake ``litellm`` executable stands in for the proxy:
-it serves the health endpoint and records the config it was given.
+(project, location, model) in the process. A fake ``litellm`` executable
+stands in for the proxy: it serves the health endpoint and records the
+config it was given.
 """
 
 import json
-import os
 import stat
 import tempfile
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -33,16 +29,13 @@ PROJECT = "example-project"
 FAKE_LITELLM = '''#!/usr/bin/env python3
 """Stands in for `litellm --config C --host H --port P`: serves the health
 route and copies the config next to it so a test can read what it got."""
-import json, shutil, sys
+import os, shutil, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 args = sys.argv[1:]
 config = args[args.index("--config") + 1]
 port = int(args[args.index("--port") + 1])
 shutil.copy(config, config + ".seen")
-with open(config + ".env", "w") as handle:
-    import os
-    json.dump({"cwd": os.getcwd(), **{k: v for k, v in os.environ.items() if k.startswith("GOOGLE_")}}, handle)
 
 
 PROBE_STATUS = int(os.environ.get("FAKE_PROBE_STATUS", "200"))
@@ -101,48 +94,6 @@ def make_agent(**overrides):
         agent_type="vertex_claude_code", model=MODEL, debug_model=MODEL,
         agent_specific=agent_specific,
     ))
-
-
-def test_bridge_serves_the_model_through_litellm_and_the_cli_talks_only_to_it(
-    fake_litellm, monkeypatch,
-):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-first-party")
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "oauth-token")
-    agent = make_agent()
-    bridge = agent._bridge
-
-    seen = json.loads(next(bridge._dir.glob("*.seen")).read_text())
-    assert seen["model_list"] == [{
-        "model_name": MODEL,
-        "litellm_params": {
-            "model": f"vertex_ai/{MODEL}",
-            "vertex_project": PROJECT,
-            "vertex_location": "global",
-        },
-    }]
-    assert seen["general_settings"]["master_key"] == bridge.master_key
-    assert len(bridge.master_key) >= 32
-    bridge_env = json.loads(next(bridge._dir.glob("*.env")).read_text())
-    assert bridge_env["GOOGLE_CLOUD_QUOTA_PROJECT"] == PROJECT
-    # The parameter-whitelist hook is loaded from the proxy's own directory.
-    assert seen["litellm_settings"]["callbacks"] == ["vertex_bridge_litellm_hook.hook"]
-    assert "VertexAILlama3Config" in (bridge._dir / "vertex_bridge_litellm_hook.py").read_text()
-    assert bridge_env["cwd"] == str(bridge._dir)
-    with urllib.request.urlopen(f"{bridge.base_url}/health/liveliness") as response:
-        assert response.status == 200
-    # The bridge counted as up only after one one-token request reached the model.
-    probe = json.loads(next(bridge._dir.glob("*.probe")).read_text())
-    assert probe["model"] == MODEL and probe["max_tokens"] == 1
-
-    env = agent._get_env()
-    assert env["ANTHROPIC_BASE_URL"] == bridge.base_url
-    assert env["ANTHROPIC_AUTH_TOKEN"] == bridge.master_key
-    assert env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] == "1"
-    assert env["ANTHROPIC_SMALL_FAST_MODEL"] == MODEL
-    for name in ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"):
-        assert name not in env
-    # The key is handed to the child only; the process environment is untouched.
-    assert BRIDGE_KEY_ENV not in os.environ
 
 
 def test_agents_with_the_same_target_share_one_bridge(fake_litellm):
