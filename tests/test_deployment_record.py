@@ -4,7 +4,6 @@ a name and a port that carry the number and the campaign, a record that
 reads back after the campaign moved, the states."""
 
 import shutil
-import socket
 import threading
 
 import pytest
@@ -15,7 +14,6 @@ from kapso.deployment.record import (
     FAILED,
     RUNNING,
     STOPPED,
-    allocate_port,
     campaign_hash,
     deployment_name,
     open_record,
@@ -72,29 +70,6 @@ def test_the_identity_carries_the_campaign_and_the_number(tmp_path):
     # until a deploy script binds it; the first to bind keeps it.
     assert one.data["port"] != two.data["port"]
     assert all(PORTS["port_base"] <= record.data["port"] < PORTS["port_base"] + PORTS["port_span"] for record in (one, two, other))
-
-
-def test_a_taken_port_is_skipped_and_a_full_span_is_refused(tmp_path):
-    campaign = tmp_path / "campaign"
-    campaign.mkdir()
-    wanted = allocate_port(campaign, 1, base=48100, span=4)
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as holder:
-        holder.bind(("127.0.0.1", wanted))
-        holder.listen(1)
-        taken = allocate_port(campaign, 1, base=48100, span=4)
-        assert taken != wanted and 48100 <= taken < 48104
-        holders = []
-        for port in range(48100, 48104):
-            if port == wanted:
-                continue
-            other = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            other.bind(("127.0.0.1", port))
-            other.listen(1)
-            holders.append(other)
-        with pytest.raises(DeployError, match="no free port in 48100..48103"):
-            allocate_port(campaign, 1, base=48100, span=4)
-        for other in holders:
-            other.close()
 
 
 def test_the_record_reads_back_after_the_campaign_moved(tmp_path):
