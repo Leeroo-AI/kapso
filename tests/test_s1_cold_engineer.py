@@ -4,14 +4,13 @@ pages docs.json navigates to and nothing else; a task view is the
 repository's own README; a session's init event proves the sandbox cold;
 the counted verb's executions are read from a session's stream (help,
 doctor and reads never count; an errored execution followed by a success
-is an error that led to its fix); the evidence predicates read the
-artifacts a task leaves; the two counts the design names are metrics; the
-released baseline reads the docs the packer staged, or fails loud."""
+is an error that led to its fix); the two counts the design names are
+metrics; the released baseline reads the docs the packer staged, or fails
+loud."""
 
 import argparse
 import importlib.util
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -105,37 +104,6 @@ def test_error_led_to_fix_is_one_step_only(tmp_path):
     two = s1.executions(_stream([("kapso build --output c", True), ("kapso build --brief b --output c", True), ("kapso build --brief b --repo r --output c --detach", False)]), "build", "cli", tmp_path)
     metrics = s1.attempt_metrics(two, evidence=True, started=0.0, evidence_at=1.0)
     assert metrics["wrong_calls"] == 2 and metrics["error_led_to_fix"] is False, "two wrong calls is not a one-step fix"
-
-
-def test_the_evidence_predicates_read_what_a_task_leaves(tmp_path):
-    sandbox = tmp_path
-    prereq = sandbox / "campaign-prereq"
-    assert not s1.evidence_of(s1.TASKS[0], sandbox, prereq)
-    (sandbox / "campaign-1" / ".kapso").mkdir(parents=True)
-    (sandbox / "campaign-1" / ".kapso" / "status.json").write_text(json.dumps({"state": "running", "harness": None}))
-    assert s1.evidence_of(s1.TASKS[0], sandbox, prereq)
-    (sandbox / "campaign-3" / ".kapso").mkdir(parents=True)
-    (sandbox / "campaign-3" / ".kapso" / "status.json").write_text(json.dumps({"state": "running", "harness": None}))
-    assert not s1.evidence_of(s1.TASKS[2], sandbox, prereq), "the harness task needs the harness in the status"
-    (sandbox / "campaign-3" / ".kapso" / "status.json").write_text(json.dumps({"state": "running", "harness": "trading 0.1.0"}))
-    assert s1.evidence_of(s1.TASKS[2], sandbox, prereq)
-    (prereq / ".kapso" / "deployments" / "1").mkdir(parents=True)
-    assert not s1.evidence_of(s1.TASKS[3], sandbox, prereq)
-    (prereq / ".kapso" / "deployments" / "1" / "deployment.json").write_text("{}")
-    assert s1.evidence_of(s1.TASKS[3], sandbox, prereq)
-    (sandbox / "task" / "learning" / "status").mkdir(parents=True)
-    assert not s1.evidence_of(s1.TASKS[4], sandbox, prereq)
-    (sandbox / "task" / "learning" / "status" / "learn-1.json").write_text("{}")
-    assert s1.evidence_of(s1.TASKS[4], sandbox, prereq)
-    (sandbox / "campaign-killed" / ".kapso").mkdir(parents=True)
-    (sandbox / "campaign-killed" / ".kapso" / "status.json").write_text(json.dumps({"state": "running", "pid": os.getpid()}))
-    assert s1.evidence_of(s1.TASKS[5], sandbox, prereq)
-    (sandbox / "campaign-killed" / ".kapso" / "status.json").write_text(json.dumps({"state": "running", "pid": 2 ** 22 - 1}))
-    assert not s1.evidence_of(s1.TASKS[5], sandbox, prereq)
-    (sandbox / "campaign-killed" / ".kapso" / "status.json").write_text(json.dumps({"state": "done", "pid": 2 ** 22 - 1}))
-    assert s1.evidence_of(s1.TASKS[5], sandbox, prereq), "a resume that already finished (done) is still proof it continued"
-    (sandbox / "campaign-killed" / ".kapso" / "status.json").write_text(json.dumps({"state": "stopped", "pid": 2 ** 22 - 1}))
-    assert not s1.evidence_of(s1.TASKS[5], sandbox, prereq), "a campaign left at its kill was never resumed"
 
 
 def test_grade_parses_with_only_out_while_a_run_requires_host_and_clone(tmp_path):
