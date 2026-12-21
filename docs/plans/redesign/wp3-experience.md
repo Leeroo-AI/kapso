@@ -249,7 +249,7 @@ threaded, `search_strategies/strategies.yaml`; `src/kapso/learning/harvest.py`,
 `graders/gauntlet.py`, the grading prompts; `src/kapso/core/preflight.py`
 and `cli/doctor.py` (the verbs), `cli/watch.py` (the operation names);
 `src/kapso/harness/check.py` (the reserved name); `benchmarks/relbench/runner.py`
-and `campaign.py`; `moltbook_bot/server.py`; `examples/ml_model_development/`;
+and `campaign.py`; `examples/ml_model_development/`;
 `knowledge_base/learners/__main__.py`; `skills/*/kapso/SKILL.md`; the
 README; `src/kapso/config.yaml`, `core/config.py`; the docs; the tests.
 
@@ -378,9 +378,8 @@ index needs: WP4 and later decide their fate).
     `docs/installation.mdx`, `docs/coding-agent-skills.mdx`, the learning
     and evolve pages, preflight's `research`/`learn_knowledge` verbs and
     its `kapso bank` fix lines, `kapso doctor`'s verbs, `kapso watch`'s
-    operation names, `moltbook_bot/server.py` (`kg_index`, `/research`),
-    `knowledge_base/learners/__main__.py`, the ML full-loop example, the
-    manual tests.
+    operation names, `knowledge_base/learners/__main__.py`, the ML
+    full-loop example, the manual tests.
 13. The record of this package: the proof runs, the review, the decisions,
     the findings; the master's status. Built 2026-10-25: the Proof run
     section below (the learn, three builds, two fresh-machine refusals),
@@ -401,7 +400,7 @@ index needs: WP4 and later decide their fate).
     namespace. Tests in `tests/test_cli_experience.py` with local git
     remotes. Built at `e86110c7`.
 16. The drift test: `tests/test_no_retired_names.py` over `src`, `tests`,
-    `skills`, `examples`, `benchmarks`, `moltbook_bot` and `docs` for the
+    `skills`, `examples`, `benchmarks` and `docs` for the
     retired names (`serving.enabled`, `kapso bank`, `learn init-bank`,
     `research(`, `learn_knowledge`, `index_kg`, `kg_index=`, `--kg-index`,
     `KAPSO_BANK_DIR`, `KAPSO_TASK_FAMILY`, `serving_scope`, `family:`),
@@ -517,7 +516,7 @@ WP3). The pull-request review follows the build.
 | P2-8 | A bank you read is never refreshed | Amended: change 15 adds `kapso experience update [ref]` and `remove <ref>`; loading never pulls (decision). |
 | P2-9 | The host session has no coordinate and drops the intro | Amended: `kapso-mcp --harness <ref>` is the coordinate; the intro rides as the server's `instructions` (change 10). |
 | P2-10 | RelBench's runner and harvest break | Done in change 3: the runner takes `--experience`, the harvest reads the record's sources. |
-| P2-11 | `moltbook_bot`, `knowledge_base/learners/__main__`, the ML examples call deleted APIs | Accepted: change 12 migrates or retires each; change 16's drift test catches a retired name anywhere. |
+| P2-11 | `knowledge_base/learners/__main__` and the ML examples call deleted APIs | Accepted: change 12 migrates or retires each; change 16's drift test catches a retired name anywhere. |
 | P2-12 | Skills, preflight, doctor, `MemoryStatus` still prescribe the removed interface | Accepted: change 12 covers the three skills, preflight's verbs and fix lines, `kapso doctor`'s verbs; `MemoryStatus.serving_enabled` is gone (built). |
 | P2-13 | `probe_budget` and the hosted settings have no route | `probe_budget` rides `load_experience_defaults` (built, listed in Config); change 10 threads the loaded source's hosted settings into the gate config. |
 | P2-14 | A missing explicit path can resolve as a git reference; `harness:none` collides with a harness named `none`; `--name mine` | Amended: a string written as a path is a path and must exist (change 1); `none` is a reserved harness name (change 5); reserved names are refused for `--name` (change 9). |
@@ -540,7 +539,7 @@ WP3). The pull-request review follows the build.
 | P2-1 | The no-key finding is mislocated | As Codex P2-3: change 7. |
 | P2-2 | A resume loses `scope`; the fingerprint keys and the inbox's resume keys must trade `kg_index`/`serving_scope` for `experience` | As Codex P1-3; `execution/inbox.py` is in Ownership; the decision says the loaded experience is campaign identity (fingerprinted, a changed list refused by name). |
 | P2-3 | `build(serving_scope=)` was never retired by name | Done in change 3, listed in Scope. |
-| P2-4 | Unlisted consumers: preflight verbs and fix lines, doctor, watch/observability operation names, `strategies.yaml`, the strategy's literal gate lists, skills, `moltbook_bot`, the ML examples, docs, tests, manual tests; make the acceptance machine-checkable | Accepted: each is named in change 12's inventory; change 16 adds the drift test over `src, tests, skills, examples, benchmarks, moltbook_bot, docs`. `strategies.yaml` and the mode lists lost `leeroopedia` in change 3; the strategy's literal defaults are the engine's own duplication, which WP4 collapses with the modes. |
+| P2-4 | Unlisted consumers: preflight verbs and fix lines, doctor, watch/observability operation names, `strategies.yaml`, the strategy's literal gate lists, skills, the ML examples, docs, tests, manual tests; make the acceptance machine-checkable | Accepted: each is named in change 12's inventory; change 16 adds the drift test over `src, tests, skills, examples, benchmarks, docs`. `strategies.yaml` and the mode lists lost `leeroopedia` in change 3; the strategy's literal defaults are the engine's own duplication, which WP4 collapses with the modes. |
 | P2-5 | The serving record's and the manifest's `bank_head` are read in unlisted places | Done in change 3 (`learn()` reads the record's `sources`; the manifest carries `experience`); the graders' readers are change 5. |
 | P2-6 | `kapso experience list` cannot detect `family:` cheaply or safely | Decided: no `family:` knowledge anywhere; `list` is silent; the Risks row is corrected. |
 | P2-7 | The deviation list is incomplete | Amended: every deviation has a decision entry (deploy, learn, papers, `update`/`remove`, `mine:all`, the host coordinate and intro). |
@@ -587,7 +586,7 @@ DECISIONS.md under 2026-10-25 WP3.
 | P2-14 | The full-loop example clashes on `name=` | Fixed: `index_name=` and `index_id=`; the resume script reads them. |
 | P2-15 | The manifest's `experience` differs in shape and null-ness | Fixed: `[]` when unserved; the six record fields, the serving record's count dropped. |
 | P2-16 | The no-backend test replaces the orchestrator | Kept with the orchestrator's own line (`knowledge_search or create_null()`) as the contract; constructing the real orchestrator needs a workspace and a handler the fake stands in for. Noted as a WP6 test to write when the orchestrator gains a construction fixture. |
-| P3-1 | Research modes and depth as literals; the bot's env config; test-local imports | Fixed: `experience.research_modes` and `.research_depth` in the config; the two test-local imports moved to the top. The bot reads `KAPSO_CONFIG_PATH` outside `src/kapso` and stays as it is. |
+| P3-1 | Research modes and depth as literals; test-local imports | Fixed: `experience.research_modes` and `.research_depth` in the config; the two test-local imports moved to the top. |
 | P3-2 | The CLI epilog and the configuration page name the old learn forms; manual tests call removed APIs | Fixed: the epilog's learn line and the page's command; the five manual scripts on the retired verbs are gone and the drift test scans `tests/manual`. |
 | P3-3 | The record-inspection snippet crashes for the hosted gate | Fixed: the snippet prints `head` as it is and says what it holds per kind. |
 
