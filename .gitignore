@@ -194,15 +194,6 @@ data/
 # An arm's working copy of the benchmark machine script (benchmark_machine.<run-id>.sh)
 scripts/redesign/benchmark_machine.*.sh
 
-# =============================================================================
-# Moltbook Bot - Secrets
-# =============================================================================
-# The actual start_server.sh contains API keys - never commit it
-moltbook_bot/start_server.sh
-
-# Keep the template
-!moltbook_bot/start_server.sh.example
-
 .mcp.json
 
 services/wiki_service/state/sync.json

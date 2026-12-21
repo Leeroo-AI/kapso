@@ -8,7 +8,7 @@ the modes and their loader, the mode flag, the flat strategy parameters
 and the two agent blocks: the config is the packaged file plus one
 override file, with the hosts table and the three roles under
 `search_strategy.params`. Nothing under the code, the tests, the
-skills, the examples, the benchmarks, the bot or the published docs
+skills, the examples, the benchmarks or the published docs
 names one: every executable contract and every text a model or a
 person reads moved to the new design. The plans and the research notes
 are history and stay; the scenario fixtures recorded before the
@@ -19,7 +19,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCOPE = ("src", "tests", "plugin", "examples", "benchmarks", "moltbook_bot", "docs", "README.md", "docs.json")
+SCOPE = ("src", "tests", "plugin", "examples", "benchmarks", "docs", "README.md", "docs.json")
 SUFFIXES = {".py", ".md", ".mdx", ".yaml", ".yml", ".json", ".toml", ".txt", ".sh"}
 PROSE_SUFFIXES = SUFFIXES - {".py"}
 EXCLUDED_PARTS = ("__pycache__", ".kapso", "plans", "research")
