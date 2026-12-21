@@ -479,7 +479,8 @@ def _embedding_requirement(origin: str, params=None) -> Requirement:
 def _kg_backend_requirements(origin: str, search_config=None) -> List[Requirement]:
     """The two stores a knowledge-graph read or write touches, at the
     endpoints the config names (knowledge_search params over the shipped
-    defaults, the preset in between)."""
+    defaults, the preset in between), and the Neo4j password the
+    connection takes, which has no default."""
     search_config = search_config or {}
     params = KnowledgeSearchFactory.get_defaults("kg_graph_search")
     if search_config.get("preset"):
@@ -498,6 +499,12 @@ def _kg_backend_requirements(origin: str, search_config=None) -> List[Requiremen
             label=f"Neo4j ({neo4j.hostname}:{neo4j.port})",
             ok=port_open(neo4j.hostname, neo4j.port),
             fix="bash scripts/start_infra.sh   (starts Weaviate + Neo4j in docker)",
+            origin=origin,
+        ),
+        Requirement(
+            label="NEO4J_PASSWORD",
+            ok=bool(os.environ.get("NEO4J_PASSWORD")),
+            fix="add NEO4J_PASSWORD=... to .env in this directory   (the password Neo4j was started with)",
             origin=origin,
         ),
     ]

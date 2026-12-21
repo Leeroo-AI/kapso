@@ -63,7 +63,7 @@ Unified scripts and Docker configuration for Kapso's knowledge infrastructure.
 
 - **MediaWiki**: http://localhost:8090
 - **Weaviate**: http://localhost:8080/v1/meta
-- **Neo4j Browser**: http://localhost:7474 (user: `neo4j`, password: `password`)
+- **Neo4j Browser**: http://localhost:7474 (user: `neo4j`, password: the value of `NEO4J_PASSWORD`)
 
 ## Wiki Data
 
@@ -80,13 +80,15 @@ sudo usermod -aG docker $USER
 ```
 
 ### Services Not Starting
+From the repository root:
+
 ```bash
-cd services/infrastructure
-docker compose logs weaviate
-docker compose logs neo4j
+docker compose --env-file .env -f services/infrastructure/docker-compose.yml logs weaviate
+docker compose --env-file .env -f services/infrastructure/docker-compose.yml logs neo4j
 ```
 
 ## Environment Variables
 
 Set in `.env`:
 - `OPENAI_API_KEY` - Required for embeddings during KG indexing
+- `NEO4J_PASSWORD` - Required: the password Neo4j is started with and Kapso connects with

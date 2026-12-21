@@ -52,7 +52,7 @@ def full_machine(monkeypatch):
     monkeypatch.setattr(preflight, "port_open", lambda host, port, timeout=2.0: True)
     monkeypatch.setattr(preflight, "claude_logged_in", lambda: True)
     monkeypatch.setattr(preflight, "codex_authenticated", lambda: True)
-    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY"):
+    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY", "NEO4J_PASSWORD"):
         monkeypatch.setenv(name, "set")
     monkeypatch.setattr(
         preflight, "bank_origin", lambda home: None,
@@ -119,9 +119,21 @@ def test_searching_an_index_needs_the_stores_the_key_and_the_reranker(packaged, 
         "OPENAI_API_KEY (embeddings: https://api.openai.com/v1)",
         "Weaviate (localhost:8080)",
         "Neo4j (localhost:7687)",
+        "NEO4J_PASSWORD",
     ]
     probed = [spec.origin for spec in preflight._specs_for("experience", packaged, search=True)]
     assert probed == ["inference.roles.kg_rerank.model = gpt-5.6-sol"]
+
+
+def test_the_neo4j_password_is_a_row_of_the_stores(packaged, full_machine, monkeypatch):
+    """The Neo4j connection takes its password from NEO4J_PASSWORD and has
+    no default, so the stores' rows include it: a machine without the
+    variable fails up front, with the line to add, not at the connect."""
+    assert by_label(requirements_for("experience", packaged))["NEO4J_PASSWORD"].ok
+    monkeypatch.delenv("NEO4J_PASSWORD")
+    row = by_label(requirements_for("experience", packaged))["NEO4J_PASSWORD"]
+    assert not row.ok
+    assert "NEO4J_PASSWORD=" in row.fix
 
 
 def test_kg_store_rows_name_the_configured_endpoints(packaged, full_machine):
@@ -231,7 +243,7 @@ def test_every_failing_row_names_its_origin_and_a_fix(packaged, monkeypatch):
     monkeypatch.setattr(preflight, "port_open", lambda *a, **k: False)
     monkeypatch.setattr(preflight, "claude_logged_in", lambda: False)
     monkeypatch.setattr(preflight, "codex_authenticated", lambda: False)
-    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY"):
+    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY", "NEO4J_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
 
     seen = 0

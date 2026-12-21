@@ -5,8 +5,10 @@
 #
 # Required environment variables:
 #   - OPENAI_API_KEY: For embeddings
+#   - NEO4J_PASSWORD: The password the Neo4j container is started with
 
 import logging
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -57,9 +59,9 @@ def start_neo4j():
         subprocess.run([
             "docker", "run", "-d",
             "--name", "neo4j",
-            "-p", "7474:7474",
-            "-p", "7687:7687",
-            "-e", "NEO4J_AUTH=neo4j/password",
+            "-p", "127.0.0.1:7474:7474",
+            "-p", "127.0.0.1:7687:7687",
+            "-e", f"NEO4J_AUTH=neo4j/{os.environ['NEO4J_PASSWORD']}",
             "neo4j:latest"
         ], check=True)
         
@@ -103,8 +105,8 @@ def start_weaviate():
         subprocess.run([
             "docker", "run", "-d",
             "--name", "weaviate",
-            "-p", "8081:8080",
-            "-p", "50051:50051",
+            "-p", "127.0.0.1:8081:8080",
+            "-p", "127.0.0.1:50051:50051",
             "-e", "AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true",
             "-e", "PERSISTENCE_DATA_PATH=/var/lib/weaviate",
             "semitechnologies/weaviate:latest"

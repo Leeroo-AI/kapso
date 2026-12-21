@@ -657,8 +657,14 @@ class KGGraphSearch(KnowledgeSearch):
             return
             
         # The endpoint and user are config; the password is the one
-        # connection secret and comes from the environment.
-        password = os.getenv("NEO4J_PASSWORD", "password")
+        # connection secret and comes from the environment. It has no
+        # default: without it the search stops here, naming the variable.
+        password = os.getenv("NEO4J_PASSWORD")
+        if not password:
+            raise ValueError(
+                "NEO4J_PASSWORD is not set: add NEO4J_PASSWORD=... to .env in this "
+                f"directory (the password the Neo4j at {self.neo4j_uri} was started with)"
+            )
         self._neo4j_driver = GraphDatabase.driver(self.neo4j_uri, auth=(self.neo4j_user, password))
         # Building the driver never connects; verifying it does, so a Neo4j
         # that is down or refuses the credentials raises here, not on (or

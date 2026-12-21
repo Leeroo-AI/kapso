@@ -32,7 +32,7 @@ def full_machine(monkeypatch):
     monkeypatch.setattr(preflight, "claude_logged_in", lambda: True)
     monkeypatch.setattr(preflight, "codex_authenticated", lambda: True)
     monkeypatch.setattr(preflight, "bank_origin", lambda home: None)
-    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY"):
+    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY", "NEO4J_PASSWORD"):
         monkeypatch.setenv(name, "set")
 
 
@@ -43,7 +43,7 @@ def bare_machine(monkeypatch):
     monkeypatch.setattr(preflight, "claude_logged_in", lambda: False)
     monkeypatch.setattr(preflight, "codex_authenticated", lambda: False)
     monkeypatch.setattr(preflight, "bank_origin", lambda home: None)
-    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY"):
+    for name in ("OPENAI_API_KEY", "GH_TOKEN", "LEEROOPEDIA_API_KEY", "NEO4J_PASSWORD"):
         monkeypatch.delenv(name, raising=False)
 
 
