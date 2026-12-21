@@ -28,17 +28,19 @@ keywords = ["experimentation", "autoresearch", "ai-agents", "machine-learning", 
 # Core dependencies — deliberately lean (onboarding audit 2026-08-26):
 # inference runs through the npm coding-agent CLIs, so the pip core is
 # config/orchestration + the embedding path + the KG clients.
+# Each floor is the lowest release clear of published advisories when it was
+# set (2026-12-21); raise it as advisories land.
 dependencies = [
-    "GitPython",
-    "PyYAML",
-    "python-dotenv",
+    "GitPython>=3.2.1",
+    "PyYAML>=5.4",
+    "python-dotenv>=1.2.2",
     # MCP SDK — required by kapso.gated_mcp (gate server + all gates).
     # <2 is load-bearing: mcp 2.0 removed the 1.x low-level Server decorator
     # API (Server.list_tools et al.), and an unpinned box install pulled 2.0.0
     # — the gate server then crashed at startup in EVERY box session while
     # dev (1.26.0) kept passing. Found 2026-08-03; migrate server.py to the
     # 2.x API before lifting the ceiling.
-    "mcp>=1.9,<2",
+    "mcp>=1.30.0,<2",
     "neo4j",
     # Vector database for the knowledge-base KG search (kg_graph_search); the
     # experiment store no longer uses it (embeddings live in its JSON store).
@@ -53,9 +55,9 @@ dependencies = [
     "google-auth[requests]>=2.0",
     # HTTP from the engine's own code (the handles, the inbox, the
     # embeddings; it arrived only transitively before, through google-auth).
-    "requests>=2.28",
+    "requests>=2.33.0",
     # The text of a paper for `kapso experience add --paper`.
-    "pypdf>=4.0",
+    "pypdf>=6.21.4",
 ]
 
 [project.optional-dependencies]
@@ -75,20 +77,20 @@ modal = [
     "modal>=1.0",
 ]
 bentoml = [
-    "bentoml>=1.3",
+    "bentoml>=1.4.39",
 ]
 langgraph = [
-    "langgraph-cli>=0.1",
-    "langgraph-sdk>=0.1",
+    "langgraph-cli>=0.4.32",
+    "langgraph-sdk>=0.4.6",
 ]
 dev = [
-    "pytest>=7.0.0",
+    "pytest>=9.0.3",
     "pytest-cov>=4.0.0",
-    "black>=23.0.0",
+    "black>=26.10.1",
     "flake8>=6.0.0",
     # benchmarks/relbench and its tests
-    "numpy",
-    "pandas",
+    "numpy>=1.22",
+    "pandas>=1.0.4",
     # scripts/redesign/judge.py, which the unit tests import. A floor, never a
     # pin: LiteLLM's advisories are fixed release by release.
     "litellm>=1.104.0",

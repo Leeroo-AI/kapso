@@ -19,6 +19,6 @@
 # The library version the runner, the sanitizer and the tests were written
 # against; relbench 3 restructured its modules (no relbench.tasks).
 relbench==2.1.2
-duckdb
+duckdb>=1.4.2
 pooch
-pyarrow
+pyarrow>=23.0.1

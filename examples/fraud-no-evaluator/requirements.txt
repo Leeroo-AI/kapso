@@ -1,2 +1,2 @@
-numpy
-pandas
+numpy>=1.22
+pandas>=1.0.4

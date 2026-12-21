@@ -52,7 +52,7 @@ name     trading 0.1.0
 The report has three kinds of line. A `fail` line is a harness that cannot load: the author's problem, and `check` exits 1. A `warn` line is something the author should look at; the harness loads. A `needs` line is what this machine lacks, with the line that fixes it and the modules that need it:
 
 ```text
-  needs  python: pyarrow>=15 (installed 14.0.2): python3 -m pip install -r /home/me/harnesses/trading/requirements.txt  [setup, ideation, implementation, verification, feedback, learning, deployment]
+  needs  python: pyarrow>=23.0.1 (installed 14.0.2): python3 -m pip install -r /home/me/harnesses/trading/requirements.txt  [setup, ideation, implementation, verification, feedback, learning, deployment]
   needs  BROKER_API_KEY (env, for the broker server): add BROKER_API_KEY=... to .env  [deployment]
 ```
 
