@@ -82,17 +82,49 @@ echo "  Wiki Service"
 echo "=========================================="
 echo ""
 
-# Create .env from example if missing
+# Create .env from the template if missing
 if [ ! -f .env ]; then
-    echo "Creating .env from template..."
-    cp .env.example .env 2>/dev/null || touch .env
-    echo "Created .env file"
+    echo "Creating .env from .env.example..."
+    cp .env.example .env
 fi
 
-# Source env for port variable
+# Source env for the port variable and the secrets
 set -a
 source .env 2>/dev/null || true
 set +a
+
+# The passwords and the stats-refresh token live in .env and have no built-in
+# values. A new wiki gets random ones here, once. An installed wiki (config/
+# holds its LocalSettings.php) keeps the passwords it was installed with, so a
+# missing one is reported, not generated. The token is shared only by the
+# running containers, so it can always be generated.
+new_secret() {
+    head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'
+}
+generated=""
+for name in DB_ROOT_PASSWORD MW_DB_PASSWORD WIKI_ADMIN_PASSWORD WIKI_AGENT_PASSWORD WIKI_REFRESH_TOKEN; do
+    if [ -n "${!name:-}" ]; then
+        continue
+    fi
+    if [ "$name" != "WIKI_REFRESH_TOKEN" ] && [ -f config/LocalSettings.php ]; then
+        echo "Error: $name is not set in .env."
+        echo "This wiki is already installed, so set it to the password it was installed with,"
+        echo "or run ./reset.sh to start again from an empty wiki."
+        exit 1
+    fi
+    value="$(new_secret)"
+    # Start on a new line even when .env does not end with one
+    if [ -s .env ] && [ -n "$(tail -c 1 .env)" ]; then
+        echo "" >> .env
+    fi
+    echo "${name}=${value}" >> .env
+    export "${name}=${value}"
+    generated="${generated} ${name}"
+done
+if [ -n "$generated" ]; then
+    chmod 600 .env
+    echo "Generated in .env:${generated}"
+fi
 
 # Determine starting port (command line arg > env var > default)
 if [ -n "$PORT_ARG" ]; then
@@ -210,10 +242,8 @@ while ((tries--)); do
         echo "   URL:      http://localhost:${PORT}"
         echo ""
         echo "   Admin:    ${MW_ADMIN_USER:-admin}"
-        echo "   Password: ${WIKI_ADMIN_PASSWORD:-adminpass123}"
-        echo ""
         echo "   API User: ${MW_AGENT_USER:-agent}"
-        echo "   API Pass: ${WIKI_AGENT_PASSWORD:-agentpass123}"
+        echo "   Passwords are in .env (WIKI_ADMIN_PASSWORD, WIKI_AGENT_PASSWORD)"
         echo ""
         echo "   Sync:     Bidirectional sync enabled"
         echo "             Local files <-> Wiki pages"

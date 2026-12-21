@@ -1,12 +1,16 @@
 # Kapso Infrastructure Stack
 # Weaviate (vector DB), Neo4j (graph DB)
+#
+# Both stores are published on this machine only (127.0.0.1). Neo4j's
+# password comes from NEO4J_PASSWORD, which scripts/start_infra.sh reads from
+# .env at the repository root; Kapso reads the same variable when it connects.
 
 services:
   weaviate:
     image: semitechnologies/weaviate:1.39.13
     ports:
-      - "8080:8080"
-      - "50051:50051"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:50051:50051"
     environment:
       QUERY_DEFAULTS_LIMIT: 25
       AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
@@ -19,12 +23,12 @@ services:
     restart: unless-stopped
 
   neo4j:
-    image: neo4j:5.18.0
+    image: neo4j:5.26.35
     ports:
-      - "7474:7474"
-      - "7687:7687"
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
     environment:
-      NEO4J_AUTH: neo4j/password
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env at the repository root}
       NEO4J_PLUGINS: '["apoc"]'
     volumes:
       - neo4j_data:/data

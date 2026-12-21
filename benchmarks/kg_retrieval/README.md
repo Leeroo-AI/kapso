@@ -41,11 +41,13 @@ Run everything from the repository root.
 1. Start Weaviate and Neo4j: `scripts/start_infra.sh`.
 2. Start a second Neo4j for the eval. Neo4j has no namespace or database option
    in `kg_graph_search`, and `KGGraphSearch.clear()` deletes every `WikiPage`
-   node, so the eval needs its own instance:
+   node, so the eval needs its own instance, started with the password in
+   your `.env` (the runner connects with `NEO4J_PASSWORD`):
 
    ```bash
-   docker run -d --name kapso-eval-neo4j -p 7475:7474 -p 7688:7687 \
-     -e NEO4J_AUTH=neo4j/password neo4j:5.18.0
+   set -a; source .env; set +a
+   docker run -d --name kapso-eval-neo4j -p 127.0.0.1:7475:7474 -p 127.0.0.1:7688:7687 \
+     -e NEO4J_AUTH=neo4j/$NEO4J_PASSWORD neo4j:5.26.35
    ```
 
    Weaviate can be shared: the eval writes only to the collection named in

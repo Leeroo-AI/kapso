@@ -187,25 +187,28 @@ CODEX_API_KEY=...
 
 ## Optional: the stores an index needs
 
-`kapso experience add --repo` and `--research` ingest a corpus into an index held in a local Weaviate and Neo4j; a build that loads the index searches them. Both run in Docker. From a source checkout:
+`kapso experience add --repo` and `--research` ingest a corpus into an index held in a local Weaviate and Neo4j; a build that loads the index searches them. Both run in Docker. Neo4j takes its password from `NEO4J_PASSWORD` in `.env`, the variable Kapso reads when it connects, so choose one once (at least 8 characters). From a source checkout:
 
 ```bash
+echo "NEO4J_PASSWORD=$(openssl rand -hex 16)" >> .env    # once
 bash scripts/start_infra.sh
 ```
 
 | Service | Purpose | URL | Credentials |
 |---------|---------|-----|-------------|
 | Weaviate | Vector store for embeddings | `http://localhost:8080` | Anonymous |
-| Neo4j | Graph store for relationships | `http://localhost:7474` | `neo4j` / `password` |
+| Neo4j | Graph store for relationships | `http://localhost:7474` | `neo4j` / the value of `NEO4J_PASSWORD` |
+
+Both are published on `localhost` only. To reach them from another machine, change the port mapping in `services/infrastructure/docker-compose.yml` or use an SSH tunnel.
 
 ```bash
 bash scripts/stop_infra.sh              # stop, keep the data
 bash scripts/stop_infra.sh --volumes    # stop and wipe the data
 ```
 
-The stack runs Weaviate 1.39. If your volumes were created by an older stack (Weaviate 1.27), note that Weaviate supports upgrading one minor version at a time. An index is rebuilt from its source, so the simplest path is to wipe the stores and ingest again: `bash scripts/stop_infra.sh --volumes`, `bash scripts/start_infra.sh`, then `kapso experience remove <name>` and `kapso experience add` again.
+The stack runs Weaviate 1.39. If your volumes were created by an older stack (Weaviate 1.27), note that Weaviate supports upgrading one minor version at a time. An index is rebuilt from its source, so the simplest path is to wipe the stores and ingest again: `bash scripts/stop_infra.sh --volumes`, `bash scripts/start_infra.sh`, then `kapso experience remove <name>` and `kapso experience add` again. A Neo4j volume also keeps the password it was created with: when the stores already hold data, set `NEO4J_PASSWORD` to that password, or wipe them the same way.
 
-`kapso doctor experience` reports both as `Weaviate (localhost:8080)` and `Neo4j (localhost:7687)`; a build needs them only when it loads an index. See [Add a source](/docs/experience/add).
+`kapso doctor experience` reports both as `Weaviate (localhost:8080)` and `Neo4j (localhost:7687)`, and the password as `NEO4J_PASSWORD`; a build needs them only when it loads an index. See [Add a source](/docs/experience/add).
 
 ## Optional: Benchmarks
 
@@ -282,7 +285,7 @@ The benchmark harnesses live in the source checkout under `benchmarks/` and each
     Check the container logs:
 
     ```bash
-    docker compose -f services/infrastructure/docker-compose.yml logs
+    docker compose --env-file .env -f services/infrastructure/docker-compose.yml logs
     ```
 
     Ports 8080, 50051, 7474 and 7687 must be free. If one is taken, change the mapping in `services/infrastructure/docker-compose.yml`.

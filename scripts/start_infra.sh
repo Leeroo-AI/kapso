@@ -45,7 +45,7 @@ fi
 DOCKER_CMD="docker"
 if ! docker info &> /dev/null 2>&1; then
     if sudo docker info &> /dev/null 2>&1; then
-        DOCKER_CMD="sudo docker"
+        DOCKER_CMD="sudo --preserve-env=NEO4J_PASSWORD docker"
         echo -e "${YELLOW}Note: Using sudo for Docker commands${NC}"
     else
         echo -e "${RED}Docker daemon not accessible. Check permissions.${NC}"
@@ -58,11 +58,29 @@ fi
 # =============================================================================
 COMPOSE_FILE="services/infrastructure/docker-compose.yml"
 
-echo -e "\n${YELLOW}Starting Docker containers...${NC}"
-echo "  - Weaviate (vector DB) on :8080"
-echo "  - Neo4j (graph DB) on :7474/:7687"
+# Neo4j's password comes from NEO4J_PASSWORD: in the environment, or in .env
+# at the repository root, the file Kapso reads the same variable from when it
+# connects.
+COMPOSE_ARGS=()
+if [[ -f .env ]]; then
+    COMPOSE_ARGS+=(--env-file .env)
+fi
+if [[ -z "${NEO4J_PASSWORD:-}" ]] && ! grep -qsE '^[[:space:]]*(export[[:space:]]+)?NEO4J_PASSWORD=.' .env; then
+    echo -e "${RED}NEO4J_PASSWORD is not set.${NC}"
+    echo "Choose a password for Neo4j (at least 8 characters) and add it to .env, once:"
+    echo ""
+    echo '    echo "NEO4J_PASSWORD=$(openssl rand -hex 16)" >> .env'
+    echo ""
+    echo "If the stores already hold data, use the password they were created with."
+    exit 1
+fi
+COMPOSE_ARGS+=(-f "$COMPOSE_FILE")
 
-$DOCKER_CMD compose -f "$COMPOSE_FILE" up -d
+echo -e "\n${YELLOW}Starting Docker containers...${NC}"
+echo "  - Weaviate (vector DB) on localhost:8080"
+echo "  - Neo4j (graph DB) on localhost:7474 and :7687"
+
+$DOCKER_CMD compose "${COMPOSE_ARGS[@]}" up -d
 
 # =============================================================================
 # Step 2: Wait for services
@@ -99,7 +117,7 @@ echo "  Infrastructure Ready!"
 echo -e "==========================================${NC}"
 echo ""
 echo "  Services:"
-echo "    Neo4j:      http://localhost:7474 (neo4j/password)"
+echo "    Neo4j:      http://localhost:7474 (user neo4j, password from NEO4J_PASSWORD)"
 echo "    Weaviate:   http://localhost:8080"
 echo ""
 echo "  Stop:         ./scripts/stop_infra.sh"

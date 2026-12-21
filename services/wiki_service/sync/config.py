@@ -14,6 +14,8 @@ class SyncConfig(BaseSettings):
     wiki_url: str = "http://localhost:8090"
     mw_user: str = "agent"
     mw_pass: str = ""
+    # What refresh-stats.php expects in the X-Refresh-Token header
+    wiki_refresh_token: str = ""
 
     # Local paths
     wiki_dir: Path = Path("/wikis")

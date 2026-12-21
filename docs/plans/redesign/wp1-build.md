@@ -183,7 +183,7 @@ and its requirements function); `src/kapso/deployment/base.py`,
 `code_path`); `src/kapso/__init__.py`, `src/kapso/execution/__init__.py`
 (exports); `src/kapso/knowledge_base/types.py`; `src/kapso/learning/harvest.py`,
 `trajectory_store.py`, `lesson_result.py` (names in prose and the status
-operation); `moltbook_bot/server.py`; `skills/*/kapso/SKILL.md` and
+operation); `skills/*/kapso/SKILL.md` and
 `skills/codex/kapso/agents/openai.yaml`; `examples/**/*.py` that call
 `evolve` (nine files; the twelve-line rewrite is WP10's, here only the
 call changes); the tests named below. The external skill lab at
@@ -243,7 +243,7 @@ re-run updates it. Reads only: the orchestrator and the strategies, whose
     version" wording and the config's comments say `build`.
 11. A grep test, `tests/test_no_evolve_left.py`: the word `evolve` in any
     case, `SolutionResult` and `config_path=` are absent under `src/`,
-    `tests/`, `skills/`, `examples/`, `moltbook_bot/` and in
+    `tests/`, `skills/`, `examples/` and in
     `pyproject.toml`, except the two design-document filenames
     (`evolve-hub-design.md`, `evolve-observability-design.md`) that code
     comments cite, which WP10 renames with the documents. The
@@ -470,7 +470,7 @@ Codex's the answer above stands, and the rest:
 | the goal is fingerprinted by the checkpoint, so the renderer must be byte-stable; `write()` must not destroy text outside the grammar | `render()` is deterministic; the grammar admits no text outside fields, so there is nothing to lose, and a parse-render-parse round trip is a test |
 | `Measured by` holds a space, so one space cannot delimit | field names are matched as whole words from the known eight |
 | the `final_report.json` shape is an on-disk consumer (the trajectory store, the RelBench handler) | kept, fed from the `Solution`'s fields; its keys do not change in WP1 |
-| the grep test cannot see the status operation, the doctor verb, the banners, the mining prompts, the config comments, the layout test's verb list, nor `skills/`, `examples/`, the README | changes 7 to 11 name each; the grep test covers `skills/`, `examples/` and `moltbook_bot/`; the README and `docs/` are WP10's |
+| the grep test cannot see the status operation, the doctor verb, the banners, the mining prompts, the config comments, the layout test's verb list, nor `skills/`, `examples/`, the README | changes 7 to 11 name each; the grep test covers `skills/` and `examples/`; the README and `docs/` are WP10's |
 | a strict "no `evolve` under `src/`" is unreachable while comments cite `evolve-hub-design.md` | the two design-document filenames are the grep test's only exceptions |
 | the CLI test cannot catch dropped flags; the parity test does not exist; a hand-authored `open()` fixture proves little | the CLI test enumerates the parser's actions; the parity claim is withdrawn; the three `open()` cases are records `build()` writes |
 | "twelve-line flow", "decision 8", the judge review and the 71 documentation files are not checkable | the flow and the commands are written in Tests; the decision is named by its document; the naming review names its reviewers and criterion; the count is corrected (254 occurrences in 34 files) |

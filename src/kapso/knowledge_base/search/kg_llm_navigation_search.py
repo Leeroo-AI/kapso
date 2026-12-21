@@ -50,13 +50,20 @@ class KGLLMNavigationSearch(KnowledgeSearch):
         # Neo4j connection params
         self.neo4j_uri = os.getenv('NEO4J_URI', 'bolt://localhost:7687')
         self.neo4j_user = os.getenv('NEO4J_USER', 'neo4j')
-        self.neo4j_password = os.getenv('NEO4J_PASSWORD', 'password')
+        self.neo4j_password = os.getenv('NEO4J_PASSWORD')
         
         # Lazy-load driver and LLM only when enabled
         self._driver = None
         self._llm = None
         
         if self._enabled:
+            # The password has no default: an enabled search without it
+            # stops here, naming the variable.
+            if not self.neo4j_password:
+                raise ValueError(
+                    "NEO4J_PASSWORD is not set: add NEO4J_PASSWORD=... to .env in this "
+                    f"directory (the password the Neo4j at {self.neo4j_uri} was started with)"
+                )
             self._init_backend()
     
     def _init_backend(self) -> None:

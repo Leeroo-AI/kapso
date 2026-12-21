@@ -22,7 +22,7 @@ pip install -e .
 
 ```bash
 docker run -d --name weaviate \
-    -p 8081:8080 -p 50051:50051 \
+    -p 127.0.0.1:8081:8080 -p 127.0.0.1:50051:50051 \
     -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true \
     -e PERSISTENCE_DATA_PATH='/var/lib/weaviate' \
     semitechnologies/weaviate:latest
@@ -32,8 +32,8 @@ docker run -d --name weaviate \
 
 ```bash
 docker run -d --name neo4j \
-    -p 7474:7474 -p 7687:7687 \
-    -e NEO4J_AUTH=neo4j/password123 \
+    -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 \
+    -e NEO4J_AUTH=neo4j/<your-password> \
     neo4j:latest
 ```
 
@@ -48,7 +48,7 @@ export OPENAI_API_KEY="sk-..."
 # The Neo4j password is the one connection secret. The endpoints are config:
 # knowledge_search.params weaviate_url, weaviate_grpc_port, neo4j_uri, neo4j_user
 # (defaults: http://localhost:8080, 50051, bolt://localhost:7687, neo4j).
-export NEO4J_PASSWORD="password123"
+export NEO4J_PASSWORD="<your-password>"
 ```
 
 ## Usage
@@ -180,7 +180,7 @@ kg_graph_search:
 ```bash
 # Set environment variables (or source .env)
 source .env
-export NEO4J_PASSWORD="password123"
+export NEO4J_PASSWORD="<your-password>"
 
 # Run test
 python tests/manual/test_search.py

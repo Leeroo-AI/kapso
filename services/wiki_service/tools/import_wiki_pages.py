@@ -156,12 +156,14 @@ def main():
     parser.add_argument("--wiki-dir", type=Path, default=Path("data/wikis"))
     parser.add_argument("--base", default=os.getenv("MW_BASE", "http://localhost:8090"))
     parser.add_argument("--user", default=os.getenv("MW_USER", "admin"))
-    parser.add_argument("--password", default=os.getenv("MW_PASS", "adminpass123"))
+    parser.add_argument("--password", default=os.getenv("MW_PASS"))
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--insecure", action="store_true")
     
     args = parser.parse_args()
+    if not args.password:
+        parser.error("--password or MW_PASS is required")
     
     wiki_dir = args.wiki_dir
     if not wiki_dir.is_absolute():

@@ -9,15 +9,17 @@ Run a full wiki locally with a single command. **Automatically imports wiki page
 ## Quick Start
 
 ```bash
-# 1. Create environment file (optional - defaults work fine)
-cp .env.example .env
-
-# 2. Start the wiki (auto-imports pages from data/wikis/)
+# 1. Start the wiki (auto-imports pages from data/wikis/)
+#    A first run copies .env.example to .env and writes random passwords into it
 ./start.sh
 
-# 3. Access at http://localhost:8080
-#    Login: admin / adminpass123
+# 2. Access at http://localhost:8080
+#    Login: admin, with WIKI_ADMIN_PASSWORD from .env
 ```
+
+To choose your own passwords, copy `.env.example` to `.env` and set them
+before the first start. The commands below read them from `.env`; load it
+into your shell first with `set -a; source .env; set +a`.
 
 ## Two-Way Sync with data/wikis
 
@@ -45,14 +47,14 @@ To sync edits made in the wiki back to `data/wikis/`:
 python3 tools/export_wikis.py \
   --base http://localhost:8080 \
   --user agent \
-  --password agentpass123 \
+  --password "$WIKI_AGENT_PASSWORD" \
   --output ../../data/wikis
 
 # Export specific repository only
 python3 tools/export_wikis.py \
   --base http://localhost:8080 \
   --user agent \
-  --password agentpass123 \
+  --password "$WIKI_AGENT_PASSWORD" \
   --output ../../data/wikis \
   --prefix huggingface_text-generation-inference
 
@@ -78,12 +80,24 @@ python3 tools/export_wikis.py \
 Edit `.env` to customize:
 
 ```ini
-WIKI_PORT=8080           # Access port
-MW_SITENAME=Local Wiki   # Wiki name
-MW_ADMIN_USER=admin      # Admin username
-MW_ADMIN_PASS=adminpass123  # Admin password
-SYNC_WATCH_MODE=events   # How sync notices local edits: events or polling
+WIKI_PORT=8080            # Access port
+WIKI_BIND=127.0.0.1       # Address the port is published on
+MW_SITENAME="Local Wiki"  # Wiki name
+MW_ADMIN_USER=admin       # Admin username
+SYNC_WATCH_MODE=events    # How sync notices local edits: events or polling
 ```
+
+The port is published on `127.0.0.1`, so the wiki is reached from this
+machine, directly or through a proxy running on it. Set `WIKI_BIND=0.0.0.0`
+to publish it on every interface.
+
+`.env.example` lists every setting. The passwords (`DB_ROOT_PASSWORD`,
+`MW_DB_PASSWORD`, `WIKI_ADMIN_PASSWORD`, `WIKI_AGENT_PASSWORD`) and
+`WIKI_REFRESH_TOKEN`, the token the sync service sends to
+`refresh-stats.php`, have no defaults. `./start.sh` generates them for a new
+wiki. The database and the admin account keep the password they were created
+with, so for a wiki that is already installed `./start.sh` asks for a missing
+password instead of generating one.
 
 `SYNC_WATCH_MODE` defaults to `events` (inotify). Docker Desktop on macOS
 does not pass inotify events from the Mac into containers, so `start.sh`
@@ -99,7 +113,7 @@ Use the included Python client:
 python3 tools/mw_client.py \
   --base http://localhost:8080 \
   --user agent \
-  --password agentpass123 \
+  --password "$WIKI_AGENT_PASSWORD" \
   --prefix Sandbox:Test
 ```
 
@@ -120,7 +134,7 @@ The indexer pulls recent changes for incremental indexing:
 ```bash
 WIKI_URL=http://localhost:8080 \
 MW_USER=agent \
-MW_PASS=agentpass123 \
+MW_PASS="$WIKI_AGENT_PASSWORD" \
 RC_STATE=./state/index_state.json \
 OUTBOX_FILE=./outbox/latest.ndjson \
 python3 tools/recentchanges_pull.py

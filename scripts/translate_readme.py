@@ -64,7 +64,7 @@ INSTRUCTIONS = """Translate the Markdown document on stdin, the README of Kapso,
 
 Rules:
 1. Translate the prose, the headings, the table cells, the list items, the blockquotes, and the visible text inside HTML tags such as <h4>, <sub>, <p> and <summary>.
-2. Keep byte-identical: every URL and link target; every image and badge; every HTML tag and attribute, alt text included; every inline code span; every fenced code block except its comments; product and brand names (Kapso, Leeroo, Leeroopedia, Claude Code, Codex, Cursor, OpenCode, Docker, Modal, BentoCloud, LangGraph, PyPI, RelBench, MLE-Bench, ALE-Bench, IOAI, Kaggle, Stanford, OpenAI, Sakana AI, KumoRFM, LinkedIn, Meta AI, Moltbook); command names and flags; file and directory names; and every number exactly as written, with ASCII digits and the same decimal point.
+2. Keep byte-identical: every URL and link target; every image and badge; every HTML tag and attribute, alt text included; every inline code span; every fenced code block except its comments; product and brand names (Kapso, Leeroo, Leeroopedia, Claude Code, Codex, Cursor, OpenCode, Docker, Modal, BentoCloud, LangGraph, PyPI, RelBench, MLE-Bench, ALE-Bench, IOAI, Kaggle, Stanford, OpenAI, Sakana AI, KumoRFM, LinkedIn, Meta AI); command names and flags; file and directory names; and every number exactly as written, with ASCII digits and the same decimal point.
 3. Inside a fenced code block translate only the comments, the text after a # on a line, and leave every other character unchanged.
 4. Copy the line `{placeholder}` unchanged, where it stands.
 5. Keep the structure: the same headings in the same order and at the same level, the same tables with the same columns, the same lists, the same paragraph breaks.

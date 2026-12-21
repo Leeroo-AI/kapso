@@ -10,6 +10,7 @@ mode's roles. The IOAI runner keeps its own path until change 14."""
 import argparse
 import json
 import sys
+import tarfile
 import types
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -153,6 +154,30 @@ def test_mle_runner_builds_on_the_facade_with_the_bundled_harness(monkeypatch, t
     assert strategy.params["gate_failure_policy"] == "skip"
     assert strategy.inbox_settings["enabled"] is False
     assert orchestrator._provided_evaluation_manifest
+
+
+def test_mle_archives_are_extracted_inside_their_own_folder(tmp_path):
+    """A competition's tar archive is unpacked beside itself, and a member
+    whose path leaves that folder stops the extraction: nothing is written
+    outside it."""
+    pytest.importorskip("mlebench")
+    from benchmarks.mle import runner
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    payload = tmp_path / "train.csv"
+    payload.write_text("id,label\n1,0\n")
+    with tarfile.open(data_dir / "train.tar", "w") as archive:
+        archive.add(payload, arcname="train.csv")
+    runner.extract_archives(data_dir)
+    assert (data_dir / "train" / "train.csv").read_text() == "id,label\n1,0\n"
+
+    with tarfile.open(data_dir / "extra.tar", "w") as archive:
+        archive.add(payload, arcname="ok.csv")
+        archive.add(payload, arcname="../escaped.csv")
+    with pytest.raises(tarfile.OutsideDestinationError):
+        runner.extract_archives(data_dir)
+    assert not (data_dir / "escaped.csv").exists()
 
 
 def test_ale_runner_builds_on_the_facade_with_the_bundled_harness(monkeypatch, tmp_path):

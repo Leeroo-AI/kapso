@@ -42,9 +42,13 @@ done
 DOCKER_CMD="docker"
 if ! docker info &> /dev/null 2>&1; then
     if sudo docker info &> /dev/null 2>&1; then
-        DOCKER_CMD="sudo docker"
+        DOCKER_CMD="sudo --preserve-env=NEO4J_PASSWORD docker"
     fi
 fi
+
+# Compose resolves the file's variables for every command, and stopping needs
+# no Neo4j password: any value satisfies it here.
+export NEO4J_PASSWORD="${NEO4J_PASSWORD:-unused}"
 
 echo -e "${YELLOW}Stopping Kapso infrastructure...${NC}"
 

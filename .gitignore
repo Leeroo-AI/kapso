@@ -113,6 +113,8 @@ celerybeat.pid
 # Environments
 .env*
 *.env
+# The wiki service's settings template is tracked; its .env is not
+!services/wiki_service/.env.example
 .venv
 ^env/
 venv/
@@ -193,15 +195,6 @@ data/
 
 # An arm's working copy of the benchmark machine script (benchmark_machine.<run-id>.sh)
 scripts/redesign/benchmark_machine.*.sh
-
-# =============================================================================
-# Moltbook Bot - Secrets
-# =============================================================================
-# The actual start_server.sh contains API keys - never commit it
-moltbook_bot/start_server.sh
-
-# Keep the template
-!moltbook_bot/start_server.sh.example
 
 .mcp.json
 

@@ -1,6 +1,7 @@
 """Tests for capability-aware MCP gate resolution."""
 
 import logging
+import re
 import sys
 
 import pytest
@@ -269,7 +270,7 @@ def test_mcp_sdk_matches_the_server_api_and_stays_pinned():
 
     import pathlib
     pyproject = pathlib.Path(__file__).parent.parent / "pyproject.toml"
-    assert '"mcp>=1.9,<2"' in pyproject.read_text(), (
+    assert re.search(r'"mcp>=[0-9.]+,<2"', pyproject.read_text()), (
         "the mcp<2 ceiling left pyproject without a server.py migration"
     )
 

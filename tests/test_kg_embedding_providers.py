@@ -328,6 +328,7 @@ def test_a_weaviate_that_refuses_the_connection_raises(monkeypatch):
     """A Weaviate that is down at startup stops the search being built; it is
     never left without a client to answer every query with no results."""
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("NEO4J_PASSWORD", "learntest")
     refused = WeaviateConnectionError("Connection refused")
     stub_store_clients(monkeypatch, weaviate_error=refused)
     params = {"corpus": "index-id"}
@@ -340,11 +341,23 @@ def test_a_neo4j_that_refuses_the_connection_raises(monkeypatch):
     never left with a driver that has not connected, whose failures every
     graph read then swallows as "no connected pages"."""
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("NEO4J_PASSWORD", "learntest")
     refused = ServiceUnavailable("Connection refused")
     stub_store_clients(monkeypatch, neo4j_error=refused)
     params = {"corpus": "index-id"}
     with pytest.raises(ServiceUnavailable, match="Connection refused"):
         KnowledgeSearchFactory.create("kg_graph_search", params=params)
+
+
+def test_a_neo4j_password_that_is_not_set_raises(monkeypatch):
+    """The Neo4j password has no default: a search built without
+    NEO4J_PASSWORD stops naming the variable, before any driver is made."""
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.delenv("NEO4J_PASSWORD", raising=False)
+    connections = stub_store_clients(monkeypatch)
+    with pytest.raises(ValueError, match="NEO4J_PASSWORD is not set"):
+        KnowledgeSearchFactory.create("kg_graph_search", params={"corpus": "index-id"})
+    assert "neo4j" not in connections
 
 
 def test_index_build_stops_on_an_embedding_failure(vertex_session, offline_backend, monkeypatch):
