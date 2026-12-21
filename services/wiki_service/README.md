@@ -81,10 +81,15 @@ Edit `.env` to customize:
 
 ```ini
 WIKI_PORT=8080            # Access port
+WIKI_BIND=127.0.0.1       # Address the port is published on
 MW_SITENAME="Local Wiki"  # Wiki name
 MW_ADMIN_USER=admin       # Admin username
 SYNC_WATCH_MODE=events    # How sync notices local edits: events or polling
 ```
+
+The port is published on `127.0.0.1`, so the wiki is reached from this
+machine, directly or through a proxy running on it. Set `WIKI_BIND=0.0.0.0`
+to publish it on every interface.
 
 `.env.example` lists every setting. The passwords (`DB_ROOT_PASSWORD`,
 `MW_DB_PASSWORD`, `WIKI_ADMIN_PASSWORD`, `WIKI_AGENT_PASSWORD`) and

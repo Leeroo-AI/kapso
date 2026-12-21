@@ -1,6 +1,7 @@
 # Wiki Service - serves wiki files from data/wikis
 # Usage: docker compose up -d
 # Access: http://localhost:${WIKI_PORT:-8080}
+#         (WIKI_BIND=0.0.0.0 in .env publishes the port on every interface)
 #
 # Environment variables:
 #   WIKI_DIR - Path to wiki data directory (relative to project root)
@@ -71,7 +72,8 @@ services:
       # Google Analytics measurement ID (optional, e.g. G-XXXXXXXXXX)
       GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
     ports:
-      - "${WIKI_PORT:-8080}:80"
+      # Published on this machine only unless WIKI_BIND names another address
+      - "${WIKI_BIND:-127.0.0.1}:${WIKI_PORT:-8080}:80"
     volumes:
       - ./images:/var/www/html/images
       # Persists LocalSettings.php across container recreation (see entrypoint.sh)
