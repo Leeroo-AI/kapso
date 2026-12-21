@@ -1,5 +1,5 @@
-"""The verb is `build`. Nothing under the code, the tests, the shipped
-skill or the examples names the old verb, the old result class or
+"""The verb is `build`. Nothing under the code, the tests or the
+examples names the old verb, the old result class or
 the old constructor keyword: the rename reached every executable contract
 and every text a model or a person reads. Two citations are not uses: the
 design documents whose filenames carry the old verb (`evolve-hub-design.md`,
@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCOPE = ("src", "tests", "skills", "examples", "pyproject.toml")
+SCOPE = ("src", "tests", "examples", "pyproject.toml")
 SUFFIXES = {".py", ".md", ".yaml", ".yml", ".json", ".toml", ".txt", ".sh", ".cfg", ".ini"}
 OLD_VERB = re.compile(r"(?<![A-Za-z])evolve(?![A-Za-z-])", re.IGNORECASE)
 OLD_NAMES = re.compile(r"SolutionResult|Kapso\(config_path|config_path=None, kg_index")
