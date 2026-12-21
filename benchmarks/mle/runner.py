@@ -75,7 +75,9 @@ def extract_archives(data_dir: Path) -> None:
                 members = opened.getnames()
                 if members and not (target / members[0]).exists():
                     target.mkdir(exist_ok=True)
-                    opened.extractall(target)
+                    # The data filter keeps every member inside the target;
+                    # zipfile does the same on its own.
+                    opened.extractall(target, filter="data")
 
 
 def prepare_data(competition, data_dir: Path) -> Path:
