@@ -113,6 +113,8 @@ celerybeat.pid
 # Environments
 .env*
 *.env
+# The wiki service's settings template is tracked; its .env is not
+!services/wiki_service/.env.example
 .venv
 ^env/
 venv/

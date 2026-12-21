@@ -7,15 +7,13 @@
  * - Main_Page parser cache
  */
 
-// Basic auth check using agent credentials
-$expectedUser = getenv('MW_AGENT_USER') ?: 'agent';
-$expectedPass = getenv('MW_AGENT_PASS') ?: getenv('WIKI_AGENT_PASSWORD');
+// The sync service is the one caller. It sends the token both containers are
+// started with (WIKI_REFRESH_TOKEN) in the X-Refresh-Token header; without a
+// token in the environment nothing is authorized.
+$expectedToken = getenv('WIKI_REFRESH_TOKEN') ?: '';
+$providedToken = $_SERVER['HTTP_X_REFRESH_TOKEN'] ?? '';
 
-// Verify request is authorized via token query param
-$providedToken = $_GET['token'] ?? '';
-$expectedToken = md5($expectedUser . $expectedPass);
-
-if (empty($providedToken) || $providedToken !== $expectedToken) {
+if ($expectedToken === '' || !hash_equals($expectedToken, $providedToken)) {
     http_response_code(401);
     header('Content-Type: application/json');
     die(json_encode(['error' => 'Unauthorized']));

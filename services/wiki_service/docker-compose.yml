@@ -5,6 +5,10 @@
 # Environment variables:
 #   WIKI_DIR - Path to wiki data directory (relative to project root)
 #              Default: data/wikis
+#
+# The passwords and the stats-refresh token come from .env beside this file
+# and have no built-in values; ./start.sh writes them on a first run.
+# .env.example lists every setting.
 
 services:
   redis:
@@ -25,10 +29,10 @@ services:
       --interactive-timeout=60
       --innodb-buffer-pool-size=512M
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-localroot123}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: ${MW_DB_NAME:-wiki}
       MYSQL_USER: ${MW_DB_USER:-mediawiki}
-      MYSQL_PASSWORD: ${MW_DB_PASSWORD:-localpass123}
+      MYSQL_PASSWORD: ${MW_DB_PASSWORD:?set MW_DB_PASSWORD in .env}
     volumes:
       - dbdata:/var/lib/mysql
     healthcheck:
@@ -45,16 +49,18 @@ services:
       MW_DB_HOST: db
       MW_DB_NAME: ${MW_DB_NAME:-wiki}
       MW_DB_USER: ${MW_DB_USER:-mediawiki}
-      MW_DB_PASSWORD: ${MW_DB_PASSWORD:-localpass123}
+      MW_DB_PASSWORD: ${MW_DB_PASSWORD:?set MW_DB_PASSWORD in .env}
       MW_REDIS_HOST: redis
       MW_SITE_SERVER: ${MW_SITE_SERVER:-http://localhost:${WIKI_PORT:-8080}}
       MW_SITENAME: ${MW_SITENAME:-Local Wiki}
       MW_LANG: ${MW_LANG:-en}
       MW_ADMIN_USER: ${MW_ADMIN_USER:-admin}
-      MW_ADMIN_PASS: ${WIKI_ADMIN_PASSWORD:-adminpass123}
+      MW_ADMIN_PASS: ${WIKI_ADMIN_PASSWORD:?set WIKI_ADMIN_PASSWORD in .env}
       MW_AGENT_USER: ${MW_AGENT_USER:-agent}
-      MW_AGENT_PASS: ${WIKI_AGENT_PASSWORD:-agentpass123}
+      MW_AGENT_PASS: ${WIKI_AGENT_PASSWORD:?set WIKI_AGENT_PASSWORD in .env}
       MW_CREATE_AGENT: "true"
+      # The token the sync service sends to refresh-stats.php
+      WIKI_REFRESH_TOKEN: ${WIKI_REFRESH_TOKEN:?set WIKI_REFRESH_TOKEN in .env}
       # SMTP settings (optional, for password reset emails)
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -93,7 +99,8 @@ services:
       WIKI_DIR: /wikis
       SYNC_STATE: /state/sync.json
       MW_USER: ${MW_AGENT_USER:-agent}
-      MW_PASS: ${WIKI_AGENT_PASSWORD:-agentpass123}
+      MW_PASS: ${WIKI_AGENT_PASSWORD:?set WIKI_AGENT_PASSWORD in .env}
+      WIKI_REFRESH_TOKEN: ${WIKI_REFRESH_TOKEN:?set WIKI_REFRESH_TOKEN in .env}
       POLL_INTERVAL: ${SYNC_POLL_INTERVAL:-30}
       DEBOUNCE_MS: ${SYNC_DEBOUNCE_MS:-500}
       CONFLICT_MODE: ${SYNC_CONFLICT_MODE:-file}

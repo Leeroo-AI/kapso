@@ -16,7 +16,7 @@ Usage:
 
     # Use authentication for private wikis
     python3 export_wikis.py --base http://localhost:8080 --output ../../data/wikis \
-        --user agent --password agentpass123
+        --user agent --password "$WIKI_AGENT_PASSWORD"
 """
 
 import argparse

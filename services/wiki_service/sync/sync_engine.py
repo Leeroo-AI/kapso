@@ -434,19 +434,14 @@ class SyncEngine:
         1. Triggers immediate site stats refresh via HTTP endpoint
         2. Purges the main page parser cache
         """
-        import hashlib
         import requests
 
         # 1. Trigger immediate stats refresh via HTTP endpoint
         try:
-            token = hashlib.md5(
-                f"{self.config.mw_user}{self.config.mw_pass}".encode()
-            ).hexdigest()
-
             stats_url = f"{self.config.wiki_url}/refresh-stats.php"
             response = requests.get(
                 stats_url,
-                params={"token": token},
+                headers={"X-Refresh-Token": self.config.wiki_refresh_token},
                 timeout=30,
             )
             if response.ok:
