@@ -610,8 +610,8 @@ def test_frame_run_overrun_is_a_failed_attempt_not_a_crash(
         ),
     )
     monkeypatch.setattr(
-        registered_evaluation_module.os,
-        "killpg",
+        registered_evaluation_module,
+        "signal_process_group",
         lambda pgid, sig: kills.append((pgid, sig)),
     )
     monkeypatch.setattr(

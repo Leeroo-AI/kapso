@@ -25,7 +25,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
-from kapso.core.processes import process_commands
+from kapso.core.processes import process_commands, signal_process_group
 from kapso.execution.evaluation_integrity import verify_data_manifest
 from kapso.execution.evaluation_maintainer.maintainer import (
     MANIFEST_MARKER,
@@ -257,12 +257,14 @@ def run_frame_subprocess(
             and time.monotonic() - run_started >= deadline_seconds
         )
         if overran:
-            os.killpg(process.pid, signal.SIGTERM)
-            grace = time.monotonic() + _FRAME_RUN_KILL_GRACE_SECONDS
-            while process.poll() is None and time.monotonic() < grace:
-                time.sleep(0.2)
-            if process.poll() is None:
-                os.killpg(process.pid, signal.SIGKILL)
+            signal_process_group(process.pid, signal.SIGTERM)
+            # The launcher can exit on TERM while a worker ignores it. Give
+            # the entire group its grace, then stop any remaining workers
+            # regardless of the launcher's exit. Reap an exited launcher
+            # before signalling so a group with no workers is already gone.
+            time.sleep(_FRAME_RUN_KILL_GRACE_SECONDS)
+            process.poll()
+            signal_process_group(process.pid, signal.SIGKILL)
             process.wait()
             break
         time.sleep(0.5)

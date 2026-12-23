@@ -54,6 +54,23 @@ def process_commands() -> Dict[int, str]:
     return {}
 
 
+def signal_process_group(group: int, sig: int) -> None:
+    """Signal a child group; an already-exited group is a completed stop.
+
+    Use the syscall result so ESRCH is an explicit outcome, while permission
+    and other failures still raise. This also covers a group exiting between
+    a subprocess poll and the signal.
+    """
+    if group <= 0:
+        raise ValueError("process group must be positive")
+    libc = ctypes.CDLL(None, use_errno=True)
+    result = libc.kill(ctypes.c_int(-group), ctypes.c_int(sig))
+    if result != 0:
+        error = ctypes.get_errno()
+        if error != errno.ESRCH:
+            raise OSError(error, os.strerror(error))
+
+
 def _linux_process_start(pid: int) -> str:
     stat_path = os.path.join(PROC_ROOT, str(pid), "stat")
     if not os.path.exists(stat_path):
