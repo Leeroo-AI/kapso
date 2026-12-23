@@ -64,7 +64,7 @@ from kapso.knowledge_base.search.workflow_search import WorkflowRepoSearch
 from kapso.core.agent_manifest import load_agent_manifest
 from kapso.core.config import PACKAGED_CONFIG_PATH, is_packaged, load_config
 from kapso.core.roles import validate_config
-from kapso.experience.sources import experience_settings
+from kapso.experience.sources import experience_settings, require_plain_files
 from kapso.experience import (
     HOSTED,
     MINE,
@@ -137,7 +137,7 @@ from kapso.learning.serving_launch import (
 )
 from kapso.learning.trajectory_store import TrajectoryStore, save_trajectory
 from kapso.learning.bank_remote import bank_origin, connect_bank
-from kapso.learning.update_frame import UpdateFrame, init_bank
+from kapso.learning.update_frame import UpdateFrame, clone_bank, init_bank
 
 from kapso.deployment import DeployError, Software
 from kapso.deployment.session import run_deployment
@@ -763,6 +763,7 @@ class Kapso:
         if not self._bank_home.exists():
             init_bank(str(self._bank_home))
             print(f"initialized bank home at {self._bank_home}")
+        require_plain_files(self._bank_home)
         origin = bank_origin(self._bank_home)
         should_push = bool(origin) if push is None else push
         # Preflight (onboarding E2E findings #1 and #5): every crew's CLI
@@ -998,10 +999,7 @@ class Kapso:
                + "-" + uuid.uuid4().hex[:8])
         )
         checkout.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            ["git", "clone", "--quiet", str(self._bank_home), str(checkout)],
-            check=True,
-        )
+        clone_bank(self._bank_home, checkout)
         bank_head_before = subprocess.run(
             ["git", "-C", str(checkout), "rev-parse", "HEAD"],
             check=True, capture_output=True, text=True,

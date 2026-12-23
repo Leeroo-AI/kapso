@@ -25,6 +25,7 @@ from kapso.experience import (
 from kapso.learning.update_frame import init_bank
 from tests.handles_support import git
 from tests.test_bank_retriever import card_text
+from tests.test_update_frame import commit_link
 
 
 def settings_for(tmp_path: Path) -> dict:
@@ -165,6 +166,17 @@ def test_a_bank_by_path_is_read_in_place_with_every_scope(tmp_path):
     plain.mkdir()
     with pytest.raises(ExperienceError, match="is not a bank: a bank is a git repository whose main branch holds index.md"):
         resolve_source(parse_experience_reference(str(plain), indexes_root=settings["indexes"]), settings=settings)
+
+
+def test_a_bank_that_holds_a_symbolic_link_is_refused_by_the_links_name(tmp_path):
+    # A bank holds plain files: one that holds a symbolic link (here a
+    # directory's) is refused at load, by the link's name, before
+    # serving clones it.
+    settings = settings_for(tmp_path)
+    home = bank_home(tmp_path, name="team-bank.git", cards=1)
+    commit_link(home, "index", tmp_path)
+    with pytest.raises(ExperienceError, match=r"team-bank.git holds a symbolic link \(index\); a bank is plain files"):
+        resolve_source(parse_experience_reference(str(home), indexes_root=settings["indexes"]), settings=settings)
 
 
 def test_a_bank_by_git_reference_is_fetched_once_with_its_record_beside_the_clone(tmp_path):

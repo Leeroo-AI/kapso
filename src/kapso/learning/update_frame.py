@@ -28,6 +28,7 @@ from kapso.execution.coding_agents.base import CodingAgentConfig
 from kapso.execution.coding_agents.factory import CodingAgentFactory
 from kapso.execution.coding_agents.session_record import EXIT_ERROR, EXIT_SUCCESS, append_run, run_entry
 from kapso.execution.coding_agents.transcripts import codex_threads, digest_codex
+from kapso.experience.sources import require_plain_files
 from kapso.harness.load import Harness
 from kapso.harness.staging import CODEX_HOST, StagedHarness, host_for, stage_harness
 from kapso.learning.bank import DECOY_REGISTRY_NAME, Bank
@@ -100,6 +101,14 @@ def init_bank(home_path: str) -> None:
         building.rename(home)
 
 
+def clone_bank(home: Path, checkout: Path) -> None:
+    """A working copy of a bank home at its head, where a lesson and its
+    exam read and write the bank's files; a home that holds a symbolic
+    link is refused first (`require_plain_files`)."""
+    require_plain_files(home)
+    subprocess.run(["git", "clone", "--quiet", str(home), str(checkout)], check=True)
+
+
 def _tokens(text: str) -> set:
     return set(_WORD_PATTERN.findall(text.lower()))
 
@@ -153,12 +162,8 @@ class UpdateFrame:
         and hooks in each host's own format); none without one."""
         lr_id = "lr_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
         run_dir = Path(run_root).expanduser() / lr_id
-        (run_dir / "work").mkdir(parents=True)
-
-        subprocess.run(
-            ["git", "clone", str(self.bank_home), str(run_dir / "bank")],
-            check=True, capture_output=True,
-        )
+        clone_bank(self.bank_home, run_dir / "bank")
+        (run_dir / "work").mkdir()
         before_dir = run_dir / "bank-before"
         shutil.copytree(run_dir / "bank", before_dir)
         before = Bank(str(run_dir / "bank"))

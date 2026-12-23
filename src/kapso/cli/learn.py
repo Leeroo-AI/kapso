@@ -24,7 +24,7 @@ from kapso.learning.develop import DevelopmentDriver
 from kapso.learning.graders.frame import GradingFrame
 from kapso.learning.graders.gauntlet import GauntletRunner
 from kapso.learning.graders.split import assert_batch_disjoint, load_split, validate_split
-from kapso.learning.update_frame import UpdateFrame
+from kapso.learning.update_frame import UpdateFrame, clone_bank
 from kapso.learning.mining import MiningFrame
 from kapso.learning.trajectory_store import TrajectoryStore
 
@@ -189,10 +189,7 @@ def _dev(args, config) -> None:
             / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
         )
         checkout.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(
-            ["git", "clone", "--quiet", str(bank_home), str(checkout)],
-            check=True,
-        )
+        clone_bank(bank_home, checkout)
         bank_head = subprocess.run(
             ["git", "-C", str(checkout), "rev-parse", "HEAD"],
             check=True, capture_output=True, text=True,
