@@ -20,7 +20,7 @@ A source is named by one string, on `kapso build --experience` (comma-separated)
 | a bank by git reference | `acme/kapso-bank`, `acme/kapso-bank@v2`, `git+https://github.com/acme/kapso-bank@main`, `git@github.com:acme/kapso-bank@v2` | cloned once into `<experience.banks>/<slug>@<rev>/` with a fetch record (`remote`, `rev`, `commit`, `fetched_at`) beside the clone; `@rev` a branch, a tag or a commit, `main` unless given | `all` |
 | an index name | `org-x` | `<experience.indexes>/<name>/index.json`, written by `kapso experience add --repo` or `--research` | `all` |
 
-A string that matches none of the forms, a path that does not exist, a bank whose `main` lacks the founding skeleton (`index.md`, `insights/`, `procedures/`), a git reference that cannot be fetched, an index name with no record, or the hosted gate without its key is refused with the reason and the line that fixes it: `ExperienceReferenceError` for a form, `ExperienceError` for a source. `:all` on anything but `mine` is refused: every other form serves everything it holds. An index name is `[a-z0-9][a-z0-9-]*`; `mine` and `leeroopedia` are reserved.
+A string that matches none of the forms, a path that does not exist, a bank whose `main` lacks the founding skeleton (`index.md`, `insights/`, `procedures/`), a bank that holds a symbolic link (a bank is plain files), a git reference that cannot be fetched, an index name with no record, or the hosted gate without its key is refused with the reason and the line that fixes it: `ExperienceReferenceError` for a form, `ExperienceError` for a source. `:all` on anything but `mine` is refused: every other form serves everything it holds. An index name is `[a-z0-9][a-z0-9-]*`; `mine` and `leeroopedia` are reserved.
 
 ## Scope
 

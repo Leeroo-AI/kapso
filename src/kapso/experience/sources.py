@@ -34,6 +34,7 @@ YOURS = (PROVENANCE_MINE, PROVENANCE_TEAM)
 HOSTED_KEY = "LEEROOPEDIA_API_KEY"
 MCP_PROTOCOL_VERSION = "2025-03-26"   # the streamable-HTTP MCP revision the probe speaks
 _CARD_DIRS = ("insights/", "procedures/")
+_LINK_MODE = "120000 "   # how `git ls-tree` writes a symbolic link's entry
 
 
 class ExperienceError(ValueError):
@@ -220,11 +221,28 @@ def source_exists(reference: ExperienceReference, *, settings: Dict[str, Any], d
 
 
 def require_bank(home: Path, raw: str) -> None:
-    """`is_bank`, or the refusal naming what a bank is."""
+    """`is_bank`, or the refusal naming what a bank is; then
+    `require_plain_files`."""
     if not is_bank(home):
         raise ExperienceError(
             f"{raw} ({home}) is not a bank: a bank is a git repository whose main branch holds index.md, "
             "insights/ and procedures/ (`kapso experience add mine` makes one; a bank you read is one somebody's learn() wrote)"
+        )
+    require_plain_files(home)
+
+
+def require_plain_files(home: Path) -> None:
+    """A bank holds plain files: one whose head holds a symbolic link is
+    refused by the link's name before anything clones it, so what is
+    read and written stays inside the bank."""
+    listing = subprocess.run(
+        ["git", "-C", str(home), "ls-tree", "-r", "-z", "HEAD"], capture_output=True, text=True, check=True,
+    )
+    links = [entry.split("\t", 1)[1] for entry in listing.stdout.split("\0") if entry.startswith(_LINK_MODE)]
+    if links:
+        raise ExperienceError(
+            f"the bank at {home} holds a symbolic link ({links[0]}); a bank is plain files. "
+            "Replace the link with a file in the bank, then try again."
         )
 
 

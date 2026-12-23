@@ -11,11 +11,12 @@ import yaml
 
 import kapso.core.preflight as preflight
 from kapso.core.preflight import PreflightError
+from kapso.experience.sources import ExperienceError
 from kapso.kapso import Kapso
 from kapso.learning.bank_remote import connect_bank
 from kapso.learning.lesson_result import LessonResult, MemoryStatus
 from tests.test_bank_retriever import card_text
-from tests.test_update_frame import seed_bank_home
+from tests.test_update_frame import commit_link, seed_bank_home
 
 
 def _git_workspace(path: Path) -> None:
@@ -255,6 +256,41 @@ def test_learn_push_preflight_fires_before_any_pipeline_work(
     lesson = kapso.learn(str(campaign), push=False,
                          trajectory_id="facade-task/20260824T000000_t9")
     assert lesson.metadata["pushed"] is False
+
+
+def test_learn_refuses_a_bank_that_holds_a_link_before_any_pipeline_work(tmp_path, monkeypatch):
+    # A bank holds plain files: the exam's checkout and the lesson's both
+    # clone the bank, so learn() refuses one that holds a symbolic link at
+    # the start, by the link's name, with nothing harvested or cloned.
+    config_path = facade_config(tmp_path)
+    home = seed_bank_home(tmp_path, {"seed-card": card_text("seed-card")})
+    commit_link(home, "index/edges.yaml", tmp_path / "outside.txt")
+    kapso = Kapso(config=config_path)
+    calls = stub_chain(monkeypatch, kapso._bank_home)
+    with pytest.raises(ExperienceError, match=r"holds a symbolic link \(index/edges.yaml\); a bank is plain files"):
+        kapso.learn(str(make_campaign_dir(tmp_path)))
+    assert calls.mined == [] and not (tmp_path / "graders").exists()
+
+
+def test_learn_refuses_a_link_the_bank_takes_while_the_campaign_is_mined(tmp_path, monkeypatch):
+    # The bank can take an update between the check at the start and the
+    # exam's checkout (mining runs in between): the checkout is refused
+    # the same way, and no clone is made.
+    config_path = facade_config(tmp_path)
+    home = seed_bank_home(tmp_path, {"seed-card": card_text("seed-card")})
+    kapso = Kapso(config=config_path)
+    calls = stub_chain(monkeypatch, kapso._bank_home)
+    arrived = []
+
+    def a_link_arrives(status):
+        if not arrived:
+            arrived.append(True)
+            commit_link(home, "index/edges.yaml", tmp_path / "outside.txt")
+
+    with pytest.raises(ExperienceError, match=r"holds a symbolic link \(index/edges.yaml\); a bank is plain files"):
+        kapso.learn(str(make_campaign_dir(tmp_path)), on_status=a_link_arrives)
+    assert len(calls.mined) == 1 and calls.exams == []
+    assert list((tmp_path / "graders" / "ingest-serving").iterdir()) == []
 
 
 def test_learn_pushes_to_connected_origin(tmp_path, monkeypatch):

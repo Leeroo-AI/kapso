@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from kapso.experience.sources import ExperienceError
 from kapso.learning.trajectory_store import TrajectoryStore, save_trajectory
 from kapso.learning.update_frame import UpdateFrame, init_bank
 from tests.test_bank_retriever import card_text
@@ -105,6 +106,20 @@ def seed_bank_home(tmp_path, cards):
     subprocess.run(["git", "-C", str(seed), "push", "origin", "main"],
                    check=True, capture_output=True)
     return home
+
+
+def commit_link(home, name, target):
+    """One more commit on the home's main: a symbolic link at `name`."""
+    work = Path(home).parent / "link-clone"
+    subprocess.run(["git", "clone", str(home), str(work)],
+                   check=True, capture_output=True)
+    (work / name).parent.mkdir(exist_ok=True)
+    (work / name).symlink_to(target)
+    subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(work), "commit", "-m", "a link"],
+                   check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(work), "push", "origin", "main"],
+                   check=True, capture_output=True)
 
 
 def make_batch(tmp_path, store):
@@ -262,6 +277,40 @@ def test_a_lesson_that_admits_nothing_moves_nothing(tmp_path):
     assert subprocess.run(["git", "-C", home, "tag"], check=True, capture_output=True, text=True).stdout == ""
     frontmatter = yaml.safe_load((run_dir / "report.md").read_text().split("---")[1])
     assert frontmatter["bank"]["before"] == frontmatter["bank"]["after"]
+
+
+def test_a_bank_that_holds_a_link_is_refused_before_the_lesson_clones_it(tmp_path):
+    # A bank holds plain files: a lesson refuses a bank that holds a
+    # symbolic link, by the link's name, before it clones the bank. The
+    # file the link points to is as it was, and no run directory is left.
+    frame, config, batch, lead = make_frame(tmp_path, [good_lead])
+    outside = tmp_path / "outside.txt"
+    outside.write_text("not the bank's\n")
+    commit_link(config["learning"]["bank"]["local_path"], "index/edges.yaml", outside)
+    run_root = Path(config["learning"]["update_crew"]["run_root"])
+    with pytest.raises(ExperienceError, match=r"holds a symbolic link \(index/edges.yaml\); a bank is plain files"):
+        frame.run_update(batch, str(run_root), "crew_v1")
+    assert outside.read_text() == "not the bank's\n"
+    assert not lead.prompts and not run_root.exists()
+
+
+def test_a_link_the_crew_leaves_fails_validation_before_the_index_is_rebuilt(tmp_path):
+    # A link the crew leaves in the working tree is a finding by name.
+    # The repair round left it here, so the run fails before the frame
+    # rebuilds the derived index, and the directory the link points to
+    # stays empty.
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    def linking_lead(workspace):
+        good_lead(workspace)
+        (Path(workspace) / "bank" / "index").symlink_to(outside)
+        return "run complete"
+
+    frame, config, batch, lead = make_frame(tmp_path, [linking_lead, lambda workspace: "left as it was"])
+    with pytest.raises(RuntimeError, match="index: a symbolic link; a bank holds plain files"):
+        frame.run_update(batch, config["learning"]["update_crew"]["run_root"], "crew_v1")
+    assert list(outside.iterdir()) == []
 
 
 def test_rewrite_rows_capped_and_priority_ordered(tmp_path):

@@ -12,7 +12,9 @@
 # verdict-earnability checks are v1 mechanical proxies (delta + significance
 # marks present); semantic honesty is the critic's and assessor's job.
 
+import os
 import re
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from kapso.experience.reference import MINE
@@ -173,6 +175,7 @@ class BankTransactionValidator:
         findings += self._check_body_contract()
         findings += self._check_confidence_sync()
         findings += self._check_card_files_are_loadable()
+        findings += self._check_plain_files()
         return findings
 
     # --------------------------------------------- on-disk loadability
@@ -211,6 +214,23 @@ class BankTransactionValidator:
                         f"invisible to the read layer"
                     )
         return findings
+
+    def _check_plain_files(self) -> List[str]:
+        """A bank holds plain files: a symbolic link in the working tree
+        is a finding by name, a file's or a directory's, so the frame's
+        own writes and the commit stay inside the bank."""
+        root = self.after.root
+        findings: List[str] = []
+        for directory, subdirectories, files in os.walk(root):
+            subdirectories[:] = [name for name in subdirectories if name != ".git"]
+            for name in subdirectories + files:
+                path = Path(directory, name)
+                if path.is_symlink():
+                    findings.append(
+                        f"{path.relative_to(root).as_posix()}: a symbolic link; "
+                        f"a bank holds plain files, so write the file itself"
+                    )
+        return sorted(findings)
 
     # ------------------------------------------------------- body contract
 
