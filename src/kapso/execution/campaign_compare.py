@@ -114,7 +114,7 @@ def _verdict(
     if missing:
         return {
             "winner": None,
-            "reason": f"no verdict: {' and '.join(missing)} has no scored candidate",
+            "reason": f"no verdict: {' and '.join(missing)} has no deliverable candidate",
         }
     gap = a["delivered"]["score"] - b["delivered"]["score"]
     if gap == 0:

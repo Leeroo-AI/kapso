@@ -446,7 +446,7 @@ Renders a finished or running campaign as Markdown that pastes straight into a p
 |----------|--------------|---------|
 | `campaign` | Campaign directory. **Required** | — |
 | `-o`, `--output` | Write the report to this file instead of stdout | stdout |
-| `--json` | Print the summary, deliverable, leaderboard, outcomes and human input as data instead of Markdown: `{goal, state, as_of, iterations, elapsed_minutes, model_spend_usd, budget, deliverable, leaderboard, outcomes, human_input}`. `budget` holds the launch's `experiments`, `minutes` and `usd`, each `null` when not set; `deliverable` is `null` until a candidate is scored and carries its external metrics; `platform_cost` and a leaderboard row's `cost` appear only when cost-aware selection is on. The lineage and the diff stats stay Markdown only | off |
+| `--json` | Print the summary, deliverable, leaderboard, outcomes and human input as data instead of Markdown: `{goal, state, as_of, iterations, elapsed_minutes, model_spend_usd, budget, deliverable, leaderboard, outcomes, human_input}`. `budget` holds the launch's `experiments`, `minutes` and `usd`, each `null` when not set; `deliverable` is `null` until the campaign has a candidate it delivers, and carries its external metrics; `platform_cost` and a leaderboard row's `cost` appear only when cost-aware selection is on. The lineage and the diff stats stay Markdown only | off |
 | `--top` | How many candidates the leaderboard and the diff section list | `report.leaderboard_size` (`5`) |
 | `--config` | Config whose `report.leaderboard_size` sets the default | packaged `config.yaml` |
 
@@ -488,7 +488,7 @@ The comparison has four sections:
 |---------|----------|
 | Comparability | What stands between the two scores and a fair comparison. A **blocker** is a different scoring direction or a different registered evaluator, and it withholds the verdict. A **warning** is a different goal, or no registered evaluator on either side, and is left to the reader |
 | Summary | State, iterations, elapsed minutes, model spend, candidates, scored, failed, direction, and the delivered score and branch, one column per campaign. The delivered node is the one `kapso report` shows |
-| Verdict | The better delivered score in the campaigns' own direction and by how much, with what each campaign spent. `not comparable` when a blocker was found, `no verdict` when a campaign has no scored candidate, and a tie when the scores are equal |
+| Verdict | The better delivered score in the campaigns' own direction and by how much, with what each campaign spent. `not comparable` when a blocker was found, `no verdict` when a campaign has no deliverable candidate, and a tie when the scores are equal |
 | Progress | The best score so far after each candidate that improved either campaign's best, so a reader sees which search converged faster and not only which ended higher |
 
 A directory without a run checkpoint or a status file fails with an explicit error, a corrupt state file raises, and so does naming the same campaign twice.

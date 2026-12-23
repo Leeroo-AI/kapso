@@ -117,7 +117,7 @@ def test_a_campaign_with_nothing_scored_gets_no_verdict(tmp_path):
     )
     report = render_comparison(comparison)
 
-    assert comparison["verdict"] == {"winner": None, "reason": "no verdict: A has no scored candidate"}
+    assert comparison["verdict"] == {"winner": None, "reason": "no verdict: A has no deliverable candidate"}
     assert "| Delivered score | none | 0.5 |" in report
     assert "| 1 | - | 0.5 |" in report
 
@@ -125,6 +125,18 @@ def test_a_campaign_with_nothing_scored_gets_no_verdict(tmp_path):
         campaign(tmp_path / "c", [], status="running"), campaign(tmp_path / "d", [], status="running"),
     ))
     assert "## Progress\n\nNo scored candidate in either campaign." in empty
+
+
+def test_a_campaign_whose_only_scored_attempt_is_unverified_gets_no_verdict(tmp_path):
+    unverified = {"verdict": "unverified", "summary": "no verdict", "findings": []}
+    a = campaign(tmp_path / "a", [SearchNode(node_id=0, branch_name="generic_exp_0", parent_branch_name="main",
+                                             score=0.9, verification=unverified)])
+
+    comparison = compare_campaigns(a, campaign(tmp_path / "b", scored(0.5)))
+
+    assert comparison["a"]["scored"] == 1
+    assert comparison["verdict"] == {"winner": None, "reason": "no verdict: A has no deliverable candidate"}
+    assert "| Delivered score | none | 0.5 |" in render_comparison(comparison)
 
 
 def test_compare_leaves_both_campaigns_untouched(tmp_path):

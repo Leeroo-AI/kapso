@@ -206,17 +206,23 @@ def select_deliverable(
     Parent selection explores on projected scores (the four-bests split);
     the deliverable follows the tier walk under the registered evaluator,
     so an unvalidated fast leader cannot displace a full-tier candidate at
-    delivery. Without registered evidence the score leader stands.
+    delivery. Without registered evidence the score leader stands. Only an
+    attempt the harness could verify and the judge read is delivered
+    (kapso.harness.verdict).
     """
+    candidates = [
+        node for node in nodes
+        if is_deliverable(node.verification) and not node.unjudged
+    ]
     if evaluator_id and not selection_config["cost"]["enabled"]:
         committed = select_committed_candidate(
-            nodes,
+            candidates,
             evaluator_id=evaluator_id,
             maximize=selection_config["maximize_scoring"],
         )
         if committed is not None:
             return committed
-    ranked = rank_candidates(nodes, selection_config)
+    ranked = rank_candidates(candidates, selection_config)
     return ranked[0] if ranked else None
 
 
@@ -1919,12 +1925,8 @@ class GenericSearch(SearchStrategy):
         the harness could verify and the judge read. An attempt the harness
         could not verify stays a parent but is never delivered
         (kapso.harness.verdict); one the judge never read is neither."""
-        candidates = [
-            node for node in self.node_history
-            if is_deliverable(node.verification) and not node.unjudged
-        ]
         return select_deliverable(
-            candidates,
+            self.node_history,
             evaluator_id=self.registered_evaluator_id,
             selection_config=self._selection_config(),
         )

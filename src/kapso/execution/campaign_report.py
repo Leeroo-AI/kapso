@@ -235,7 +235,7 @@ def _against(value: str, budget: Any) -> str:
 
 def _deliverable(node: Optional[SearchNode], evaluator_id: str) -> str:
     if node is None:
-        return "## Deliverable\n\nNo scored candidate yet."
+        return "## Deliverable\n\nNo deliverable candidate yet."
     lines = [
         "## Deliverable",
         "",
