@@ -53,7 +53,8 @@ Use this tool when you need to find:
 - Theoretical concepts and principles
 - Environment setup and configuration guides
 
-The search uses semantic embeddings + LLM reranking for high accuracy.
+The search blends semantic embeddings with BM25 keyword matching.
+Results are not reranked by an LLM.
 Results include page title, type, relevance score, overview, and content preview.""",
                 inputSchema={
                     "type": "object",
