@@ -145,7 +145,7 @@ def test_running_campaign_reports_a_snapshot(tmp_path):
     report = render_campaign_report(workspace, top=5)
 
     assert "- **State:** running\n" in report
-    assert "## Deliverable\n\nNo scored candidate yet." in report
+    assert "## Deliverable\n\nNo deliverable candidate yet." in report
     assert "## Leaderboard\n\nNo scored candidate yet." in report
     assert "## Lineage\n\nNo candidates yet." in report
 
@@ -189,6 +189,43 @@ def test_deliverable_is_the_committed_candidate_not_the_fast_leader(tmp_path):
     data = render_campaign_report_data(workspace, top=5)
     assert (data["deliverable"]["node"], data["deliverable"]["score"]) == (1, 0.7)
     assert [row["node"] for row in data["leaderboard"]] == [0, 1]
+
+
+def test_deliverable_skips_an_attempt_the_harness_could_not_verify(tmp_path):
+    nodes = [
+        SearchNode(node_id=0, branch_name="generic_exp_0", parent_branch_name="main", score=0.5,
+                   verification={"verdict": "valid", "summary": "clean", "findings": []}),
+        SearchNode(node_id=1, branch_name="generic_exp_1", parent_branch_name="main", score=0.9,
+                   verification={"verdict": "unverified", "summary": "no verdict", "findings": []}),
+    ]
+    workspace = campaign(tmp_path / "both", nodes)
+
+    report = render_campaign_report(workspace, top=5)
+
+    assert "- **Node:** 0\n- **Branch:** `generic_exp_0`\n- **Score:** 0.5" in report
+    assert leaderboard_nodes(report) == [1, 0]
+    unverified_only = campaign(tmp_path / "unverified", nodes[1:])
+    assert render_campaign_report_data(unverified_only, top=5)["deliverable"] is None
+    report = render_campaign_report(unverified_only, top=5)
+    assert "## Deliverable\n\nNo deliverable candidate yet." in report
+    assert leaderboard_nodes(report) == [1]
+
+
+def test_deliverable_skips_an_attempt_the_judge_never_read(tmp_path):
+    def attempt(node_id, score, unjudged=""):
+        full = {"commit_sha": "abc", "evaluator_id": "eval-1", "fidelity": "full",
+                "fraction": 1.0, "seed": 0, "score": score}
+        return SearchNode.from_dict({"node_id": node_id, "branch_name": f"generic_exp_{node_id}",
+                                     "parent_branch_name": "main", "score": score,
+                                     "unjudged": unjudged, "evaluation_attempts": [full]})
+
+    nodes = [attempt(0, 0.7), attempt(1, 0.9, unjudged="the budget left no time for the judge")]
+    workspace = campaign(tmp_path, nodes, scores_evaluator_id="eval-1")
+
+    data = render_campaign_report_data(workspace, top=5)
+
+    assert (data["deliverable"]["node"], data["deliverable"]["score"]) == (0, 0.7)
+    assert [row["node"] for row in data["leaderboard"]] == [0]
 
 
 def test_inbox_requests_and_their_replies(tmp_path):
