@@ -8,15 +8,21 @@ are real; the strategy's sessions are stubbed."""
 import json
 import shutil
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
 import kapso.execution.orchestrator as orchestrator_module
 import kapso.kapso as kapso_module
-from kapso.execution.inbox import launch_receipt_path
+from kapso.execution.inbox import CampaignRunningError, launch_receipt_path
 from kapso.execution.observability import BuildStatus
 from kapso.execution.orchestrator import OrchestratorAgent
-from kapso.execution.run_checkpoint import RunCheckpointStore
+from kapso.execution.run_checkpoint import (
+    RunCheckpoint,
+    RunCheckpointIncompatibleError,
+    RunCheckpointStore,
+    config_fingerprint,
+)
 from kapso.handles import Budget, Solution
 from kapso.kapso import Kapso
 from tests.handles_support import git_workspace
@@ -30,6 +36,90 @@ TRADING = Path(__file__).resolve().parent.parent / "examples" / "harnesses" / "t
 
 def status_of(workspace: Path) -> dict:
     return json.loads((workspace / ".kapso" / "status.json").read_text())
+
+
+def _write_campaign(workspace: Path) -> RunCheckpointStore:
+    store = RunCheckpointStore(str(workspace))
+    store.save(
+        RunCheckpoint.create(
+            strategy_type="generic",
+            goal="Improve the current candidate",
+            config_fingerprint=config_fingerprint({}),
+            status="running",
+            completed_iterations=1,
+            cumulative_cost=1.0,
+            current_feedback=None,
+            strategy_state={"node_history": []},
+        )
+    )
+    status = BuildStatus(workspace / ".kapso" / "status.json")
+    status.phase("implementation")
+    return store
+
+
+@pytest.mark.parametrize(
+    "writer_running",
+    [True, False],
+    ids=["running", "interrupted"],
+)
+def test_new_build_preserves_an_existing_campaign(
+    tmp_path, monkeypatch, writer_running
+):
+    patch_engine(monkeypatch)
+    workspace = tmp_path / "campaign"
+    store = _write_campaign(workspace)
+    original_status = status_of(workspace)
+    original_checkpoint = store.path.read_bytes()
+    if not writer_running:
+        monkeypatch.setattr(
+            "kapso.execution.observability.pid_alive",
+            lambda *_: False,
+        )
+
+    kapso = Kapso()
+    registry = Path(kapso._config["inbox"]["registry"])
+    with pytest.raises((CampaignRunningError, RunCheckpointIncompatibleError)):
+        kapso.build("Start a different campaign", output=str(workspace))
+
+    assert status_of(workspace) == original_status
+    assert store.path.read_bytes() == original_checkpoint
+    assert not registry.exists()
+
+
+def test_detached_build_does_not_replace_the_active_campaigns_brief(
+    tmp_path, monkeypatch
+):
+    patch_engine(monkeypatch)
+    workspace = tmp_path / "campaign"
+    BuildStatus(workspace / ".kapso" / "status.json", phase="setup")
+    brief = tmp_path / "campaign.brief.md"
+    brief.write_text("Objective    Original brief\n", encoding="utf-8")
+    launch = Mock(return_value=4242)
+    monkeypatch.setattr(kapso_module, "launch_detached", launch)
+
+    with pytest.raises(CampaignRunningError, match="is running"):
+        Kapso().build("Another brief", output=str(workspace), detach=True)
+
+    assert brief.read_text(encoding="utf-8") == "Objective    Original brief\n"
+    launch.assert_not_called()
+
+
+def test_checkpoint_created_during_preflight_keeps_its_campaign_status(
+    tmp_path, monkeypatch
+):
+    patch_engine(monkeypatch)
+    workspace = tmp_path / "campaign"
+    existing_status = {}
+
+    def publish_checkpoint(*args, **kwargs):
+        _write_campaign(workspace)
+        existing_status.update(status_of(workspace))
+
+    monkeypatch.setattr(kapso_module, "run_preflight", publish_checkpoint)
+    with pytest.raises(RunCheckpointIncompatibleError):
+        Kapso().build("Start a different campaign", output=str(workspace))
+
+    assert status_of(workspace) == existing_status
 
 
 def test_the_record_is_written_before_done_is_published(tmp_path, monkeypatch):
