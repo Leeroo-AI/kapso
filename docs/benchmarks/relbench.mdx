@@ -1,7 +1,8 @@
 ---
-title: "Run Kapso on RelBench, first on all three leaderboards"
+title: "Run Kapso on RelBench, first on all three leaderboards (under review)"
+tag: "Under review"
 sidebarTitle: "RelBench"
-description: "Kapso leads the official RelBench leaderboard in classification, regression and recommendation, ahead of Stanford STAR's RT-J and KumoRFM-v2. The sanitized cache, val-driven search and commands."
+description: "Kapso led the official RelBench leaderboard in classification, regression and recommendation, ahead of Stanford STAR's RT-J and KumoRFM-v2. The sanitized cache, val-driven search and commands."
 keywords: ["RelBench", "KumoRFM", "RT-J", "Stanford STAR", "relational deep learning", "temporal database", "predictive ML"]
 ---
 
@@ -13,6 +14,10 @@ new v2 autocomplete family. A model receives a multi-table database plus seed ro
 links — with every feature and neighborhood censored at each row's seed time.
 
 ## Results
+
+<Note>
+  **Under review.** We will update these results with our newer submission.
+</Note>
 
 <Frame caption="Kapso against the official RelBench leaderboard entries of Stanford STAR and Kumo AI">
   <img
@@ -28,8 +33,7 @@ links — with every feature and neighborhood censored at each row's seed time.
 | Recommendations · 10 tasks | MAP, higher is better | 9.3 (ID-GNN) | **18.4** |
 
 All Kapso scores come from the official RelBench evaluator on the official task sets; the
-comparison numbers are the methods' own entries on the
-[official RelBench leaderboard](https://star-project.stanford.edu/relbench/leaderboard/), read on
+comparison numbers are the methods' own entries on the official RelBench leaderboard, read on
 2026-10-11. The leaderboard is self-reported and sets no hardware or time budget, so no claim is
 made about either. KumoRFM-v2 is on the board as KumoRelational, the open release from the
 KumoRFM-2 paper. Neither it nor RT-J has a recommendation entry, so there the bar is ID-GNN, a

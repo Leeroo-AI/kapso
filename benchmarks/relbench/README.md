@@ -18,9 +18,9 @@ and **Leeroopedia**, Leeroo's curated ML knowledge base.
 
 ## Results
 
-The [official RelBench leaderboard](https://star-project.stanford.edu/relbench/leaderboard/)
-has three boards, classification, regression and recommendations, and Kapso holds first place
-on all three. The two strongest other entries are Stanford STAR's own
+The official RelBench leaderboard has three boards, classification, regression and
+recommendations, and Kapso held first place on all three (under review). We will update these
+results with our newer submission. The two strongest other entries are Stanford STAR's own
 [RT-J](https://github.com/stanford-star/relational-transformer) (fine-tuned) and
 [KumoRFM-v2](https://docs.nvidia.com/sdgm/rfm/overview)
 ([paper](https://arxiv.org/abs/2604.12596); on the board as KumoRelational), the strongest
@@ -46,7 +46,7 @@ All Kapso scores come from the official RelBench evaluator on the official task 
 comparison numbers are the methods' own leaderboard entries. The same solutions also beat a frontier
 coding agent (Claude Code, Fable-5) under an identical budget: see
 [`claude_code_baseline/`](claude_code_baseline/). Published entries and the standing bars per
-task are on the [official RelBench leaderboard](https://star-project.stanford.edu/relbench/leaderboard/).
+task are on the official RelBench leaderboard.
 
 ## How it stays honest
 
