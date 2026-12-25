@@ -46,7 +46,7 @@
 ## 最新消息
 
 - **IOAI 2026 · AI 模型賽道。** [國際人工智慧奧林匹亞](https://ioai-official.org)是 AI 時代的 IMO：471 位參賽者、六項由專家設計的任務、單一 GPU 的預算。其 2026 年的 [IOAI²](https://ioai-official.org/ai-model-track/) 賽道讓 AI 系統在一次自主進行的賽程中接受同一份試題。Kapso 作為 14 個創始 AI 參賽者之一，依主辦單位評分取得 536.07 分，高於所有人類參賽者，並奪得 IOAI² 特級大師獎盃，在所有參賽的 AI 系統中名列前 3。[完整結果 →](../../benchmarks/ioai2026/README.md) · [IOAI 對本賽道的回顧 →](https://ioai-official.org/what-happens-when-autonomous-ai-takes-on-the-same-tasks-as-the-worlds-top-young-ai-talents/)
-- **在 [RelBench](../../benchmarks/relbench/README.md) 三個排行榜上全部位居第一。** 在 Stanford 針對關聯式資料預測式機器學習的基準測試上，Kapso 在[官方排行榜](https://star-project.stanford.edu/relbench/leaderboard/)的分類（81.2 AUROC，對比 [KumoRFM-v2](https://docs.nvidia.com/sdgm/rfm/overview) 的 79.3 與 Stanford STAR 的 [RT-J](https://star-project.stanford.edu/rt-j) 的 79.0）、迴歸（0.2476 NMAE，對比 0.2711 與 0.2847）以及推薦（18.4 MAP，對比其他最佳參賽者 ID-GNN 的 9.3）三項中均領先。
+- **在 [RelBench](../../benchmarks/relbench/README.md) 三個排行榜上全部位居第一（審核中）。** 我們將以較新版本的提交更新這些結果。在 Stanford 針對關聯式資料預測式機器學習的基準測試上，Kapso 在官方排行榜的分類（81.2 AUROC，對比 [KumoRFM-v2](https://docs.nvidia.com/sdgm/rfm/overview) 的 79.3 與 Stanford STAR 的 [RT-J](https://star-project.stanford.edu/rt-j) 的 79.0）、迴歸（0.2476 NMAE，對比 0.2711 與 0.2847）以及推薦（18.4 MAP，對比其他最佳參賽者 ID-GNN 的 9.3）三項中均曾領先。
 
   <p align="center"><img src="https://raw.githubusercontent.com/Leeroo-AI/kapso/main/docs/images/relbench.png" alt="RelBench, three panels: Kapso 81.2 AUROC against KumoRFM-v2's 79.3 and RT-J's 79.0 in classification; 0.2476 NMAE against 0.2711 and 0.2847 in regression, lower being better; 18.4 MAP against ID-GNN's 9.3 in recommendations. The first two panels use a truncated axis, the third starts at zero" width="574"></p>
 
