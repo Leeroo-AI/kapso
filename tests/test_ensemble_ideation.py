@@ -22,6 +22,7 @@ from kapso.execution.search_strategies.generic.ideation import (
     normalize_ensemble_time_split,
 )
 from kapso.execution.search_strategies.generic.strategy import GenericSearch
+from kapso.execution.coding_agents.usage_limit import UsageLimit
 from strategy_support import every_prompt_slot, generic_params, packaged_hosts
 
 HOSTS = {**packaged_hosts(), "oss_claude_code": {"model": "m", "base_url": "http://x", "auth_token_env": "K"}}
@@ -96,10 +97,23 @@ def _patched_super_init():
 # Fan-out harness (mirrors test_parent_selection's detached-view scaffolding)
 # ---------------------------------------------------------------------------
 
-def make_ensemble_strategy(tmp_path, monkeypatch, *, ensemble, selector,
-                           claude_output, selector_output, codex_output,
-                           codex_timed_out=False, claude_success=True,
-                           selector_success=True, web=True, candidates_per_member=3):
+
+def make_ensemble_strategy(
+    tmp_path,
+    monkeypatch,
+    *,
+    ensemble,
+    selector,
+    claude_output,
+    selector_output,
+    codex_output,
+    codex_timed_out=False,
+    claude_success=True,
+    selector_success=True,
+    web=True,
+    candidates_per_member=3,
+    usage_limit=None,
+):
     events = {"claude_prompts": [], "codex_calls": [], "configs": []}
     selected_dir = str(tmp_path / "selected-parent")
 
@@ -130,6 +144,7 @@ def make_ensemble_strategy(tmp_path, monkeypatch, *, ensemble, selector,
                     output=selector_output if selector_success else "",
                     error=None if selector_success else "boom",
                     metadata={"tool_calls": []},
+                    usage_limit=usage_limit,
                 )
             return SimpleNamespace(
                 success=claude_success,
@@ -151,8 +166,13 @@ def make_ensemble_strategy(tmp_path, monkeypatch, *, ensemble, selector,
              "effort": effort, "artifacts_dir": artifacts_dir, "prompt": prompt,
              "web_search": web_search, "env_strip": env_strip, "env_defaults": env_defaults}
         )
-        meta = {"last_message_empty": not codex_output, "stream_tail": "",
-                "stream_path": None, "last_path": None}
+        meta = {
+            "last_message_empty": not codex_output,
+            "stream_tail": "",
+            "stream_path": None,
+            "last_path": None,
+            "usage_limit": usage_limit,
+        }
         return codex_output, codex_timed_out, 1.0, meta
 
     monkeypatch.setattr(factory_module.CodingAgentFactory, "create", classmethod(lambda cls, config: FakeAgent(config)))
@@ -355,6 +375,42 @@ def test_codex_timeout_salvages_substantive_output(tmp_path, monkeypatch):
     assert "research notes" in solution
 
 
+@pytest.mark.parametrize(
+    "usage_limit, sessions",
+    [
+        (None, 2),
+        (UsageLimit(limited=True, host="codex"), 1),
+    ],
+)
+def test_a_usage_limit_ends_the_member_and_selector_retries(
+    tmp_path,
+    monkeypatch,
+    usage_limit,
+    sessions,
+):
+    """A member with no candidates and a failed selector are each run
+    again, unless the account's usage limit is why."""
+    strategy, events = make_ensemble_strategy(
+        tmp_path,
+        monkeypatch,
+        ensemble=[dict(CODEX_MEMBER), dict(CLAUDE_MEMBER)],
+        selector=dict(SELECTOR),
+        claude_output=f"<solution>{_plan('claude A')}</solution>"
+        f"<solution>{_plan('claude B')}</solution>",
+        codex_output="",
+        selector_output="unused",
+        selector_success=False,
+        usage_limit=usage_limit,
+    )
+    strategy._generate_solution("problem", "main")
+
+    assert len(events["codex_calls"]) == sessions
+    assert (
+        len([p for is_selector, p in events["claude_prompts"] if is_selector])
+        == sessions
+    )
+
+
 # ---------------------------------------------------------------------------
 # Ensemble time split (design #5): default = NO split, each role gets the
 # full ideation clamp; the optional knob restores the fractional carve-up.
@@ -503,6 +559,7 @@ def test_codex_runner_builds_command_and_strips_openai_key(tmp_path, monkeypatch
 
     class FakeProcess:
         pid = 4242
+        returncode = 0
 
         def poll(self):
             return 0
@@ -609,8 +666,13 @@ def test_codex_zero_candidates_retries_once(tmp_path, monkeypatch):
 
     def flaky_codex(prompt, model, cwd, timeout_seconds, effort=None, artifacts_dir=None, web_search=True, extra_args=None, extra_env=None, record_path=None, env_strip=None, env_defaults=None):
         calls["n"] += 1
-        meta = {"last_message_empty": calls["n"] == 1, "stream_tail": "boom",
-                "stream_path": None, "last_path": None}
+        meta = {
+            "last_message_empty": calls["n"] == 1,
+            "stream_tail": "boom",
+            "stream_path": None,
+            "last_path": None,
+            "usage_limit": None,
+        }
         if calls["n"] == 1:
             return "", False, 1.0, meta
         return f"<solution>{plan}</solution>", False, 1.0, meta
@@ -634,8 +696,18 @@ def test_codex_timeout_does_not_retry(tmp_path, monkeypatch):
 
     def timing_out_codex(prompt, model, cwd, timeout_seconds, effort=None, artifacts_dir=None, web_search=True, extra_args=None, extra_env=None, record_path=None, env_strip=None, env_defaults=None):
         calls["n"] += 1
-        return "short", True, 1.0, {"last_message_empty": True, "stream_tail": "",
-                                    "stream_path": None, "last_path": None}
+        return (
+            "short",
+            True,
+            1.0,
+            {
+                "last_message_empty": True,
+                "stream_tail": "",
+                "stream_path": None,
+                "last_path": None,
+                "usage_limit": None,
+            },
+        )
 
     monkeypatch.setattr(codex_module, "run_codex_ideation", timing_out_codex)
     (solution,), _, _ = strategy._generate_solution("problem", "main")
@@ -661,8 +733,18 @@ def test_prompt_echo_candidates_are_dropped(tmp_path, monkeypatch):
         # plus one genuine candidate
         echo = prompt[100:600]
         out = f"<solution>{echo}</solution><solution>{real}</solution>"
-        return out, False, 1.0, {"last_message_empty": False, "stream_tail": "",
-                                 "stream_path": None, "last_path": None}
+        return (
+            out,
+            False,
+            1.0,
+            {
+                "last_message_empty": False,
+                "stream_tail": "",
+                "stream_path": None,
+                "last_path": None,
+                "usage_limit": None,
+            },
+        )
 
     monkeypatch.setattr(codex_module, "run_codex_ideation", echoing_codex)
     (solution,), _, _ = strategy._generate_solution("problem", "main")
@@ -690,6 +772,7 @@ def test_codex_artifacts_persist_when_dir_given(tmp_path, monkeypatch):
     class FakeProcess:
         pid = 4242
         stdin = FakeStdin()
+        returncode = 0
         def poll(self): return 0
         def wait(self): return 0
 
@@ -802,8 +885,13 @@ def test_codex_selector_runs_web_on_and_choice_wins(tmp_path, monkeypatch):
 
     def prompt_aware_codex(prompt, model, cwd, timeout_seconds, effort=None,
                            artifacts_dir=None, web_search=True, extra_args=None, extra_env=None, record_path=None, env_strip=None, env_defaults=None):
-        meta = {"last_message_empty": False, "stream_tail": "",
-                "stream_path": None, "last_path": None}
+        meta = {
+            "last_message_empty": False,
+            "stream_tail": "",
+            "stream_path": None,
+            "last_path": None,
+            "usage_limit": None,
+        }
         if "### Candidate" in prompt:
             selector_calls.append({"web_search": web_search, "model": model,
                                    "effort": effort})

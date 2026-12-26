@@ -398,7 +398,12 @@ def generate_solution_ensemble(
             # remaining member window self-heals it; a window already spent
             # is not raised for it.
             remaining = None if deadline is None else deadline - duration
-            if not candidates and not timed_out and (remaining is None or remaining > 0):
+            if (
+                not candidates
+                and not timed_out
+                and meta["usage_limit"] is None
+                and (remaining is None or remaining > 0)
+            ):
                 logger.warning(
                     f"[GenericSearch] member {label} returned no "
                     f"candidates (last_message_empty="
@@ -696,11 +701,15 @@ def select_from_candidates(
                 env_strip=env_strip,
                 env_defaults=env_defaults,
             )
-            return CodingResult(
-                success=not timed_out and bool(output.strip()),
-                output=output,
-                error="selector session timed out" if timed_out else None,
-            ), 0.0
+            return (
+                CodingResult(
+                    success=not timed_out and bool(output.strip()),
+                    output=output,
+                    error="selector session timed out" if timed_out else None,
+                    usage_limit=_meta["usage_limit"],
+                ),
+                0.0,
+            )
         config = CodingAgentFactory.session_config(selector, {
                 "env_strip": env_strip,
                 "env_defaults": env_defaults,
@@ -739,7 +748,7 @@ def select_from_candidates(
         if result.success
         else []
     )
-    if len(solutions) < expansion:
+    if len(solutions) < expansion and result.usage_limit is None:
         # One retry before topping up: a malformed emission is usually a
         # one-off, and a re-ranked full set beats raw pool order.
         logger.warning(

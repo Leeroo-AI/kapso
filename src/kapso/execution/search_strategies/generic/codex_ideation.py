@@ -25,10 +25,12 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 
 from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.session_record import record_run, start_run
 from kapso.execution.coding_agents.transcripts import CODEX_EVENT_HEAD, CODEX_HOST, events, stream_lines
+from kapso.execution.coding_agents.usage_limit import classify_usage_limit
 
 # Grace between SIGTERM and SIGKILL on deadline (mirrors the Claude adapter).
 _DEADLINE_GRACE_SECONDS = 5.0
@@ -82,7 +84,8 @@ def run_codex_ideation(
 
     Returns (output_text, timed_out, duration_seconds, meta) where meta is
     {"last_message_empty": bool, "stream_tail": str, "stream_path": str|None,
-    "last_path": str|None}. Output prefers the clean final message; a killed
+    "last_path": str|None, "usage_limit": UsageLimit|None}.
+    Output prefers the clean final message; a killed
     or aborted turn falls back to the agent's messages in the event stream
     (which may echo the submitted prompt — callers must filter echo
     artifacts).
@@ -116,6 +119,7 @@ def _as_result(outcome: tuple | None) -> CodingResult | None:
     )
     return CodingResult(
         success=error is None, output=output, error=error,
+        usage_limit=meta["usage_limit"],
         metadata={"deadline_exceeded": timed_out},
     )
 
@@ -197,6 +201,7 @@ def _run_codex_turn(
     # buffer mid-run, which would deadlock a poll loop.
     # Appended, never replaced: the run entry digests the lines this
     # invocation added from the offset it started at.
+    offset = os.path.getsize(out_path) if os.path.exists(out_path) else 0
     out_file = open(out_path, "a")
     started = time.monotonic()
     process = subprocess.Popen(
@@ -233,6 +238,9 @@ def _run_codex_turn(
         last_message = fh.read().strip()
     with open(out_path, "r", encoding="utf-8", errors="replace") as fh:
         stream = fh.read()
+    with open(out_path, "rb") as fh:
+        fh.seek(offset)
+        turn_text = fh.read().decode("utf-8", errors="replace")
     if not persist:
         os.unlink(last_path)
         os.unlink(out_path)
@@ -240,7 +248,16 @@ def _run_codex_turn(
     # Prefer the clean final message; a killed/aborted run has only its
     # stream, whose agent messages are its text.
     output = last_message if last_message else agent_messages(stream)
+    # Only a turn with no final message has had its stream parsed (above);
+    # a turn that the limit refused is one.
+    turn_events = []
+    if not last_message:
+        turn_events = events(stream_lines(turn_text), CODEX_EVENT_HEAD)
+    found = classify_usage_limit(
+        CODEX_HOST, turn_events, process.returncode, datetime.now()
+    )
     meta = {
+        "usage_limit": found if found.limited else None,
         "last_message_empty": not last_message,
         "stream_tail": stream[-STREAM_TAIL_CHARS:],
         "stream_path": out_path if persist else None,

@@ -296,7 +296,7 @@ read back by `Solution.open(path)`.
 | `experience` | `list[ExperienceRef]` | What the build was served, in load order: each source's `reference`, `kind` (`bank`, `hosted`, `index`), `resolved` location, pinned `head`, `provenance` and `scope`; empty when nothing was loaded |
 | `rejected_candidates` | `int` | Candidates rejected: the judge found the evaluation invalid, the evaluator was touched, or the harness voided the attempt |
 | `callback_metrics`, `callback_primary_metric` | `dict`, `str \| None` | Your own `iteration_evaluator`'s numbers for the delivered candidate |
-| `session_failures` | `list[dict]` | The sessions' runs that ended `error`, `timeout` or `refused`, each `{label, module, host, exit, error}`; `explain()` prints them as `Sessions failed:` after the experiments line |
+| `session_failures` | `list[dict]` | The sessions' runs that ended `error`, `timeout`, `refused` or `limited`, each `{label, module, host, exit, error}`; `explain()` prints them as `Sessions failed:` after the experiments line |
 | `chosen_attempt` | `dict \| None` | Set when you named the attempt with `branch=`: `score`, `evaluation_valid`, `evaluation_provenance`, `integrity_error`, `unjudged`, `verification`, and `delivered_branch`, what the engine delivered (`None` for nothing). `None` on the engine's deliverable |
 
 ```python

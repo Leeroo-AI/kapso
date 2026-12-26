@@ -22,6 +22,7 @@ from kapso.core.config import load_config
 from kapso.core.roles import SessionRole
 from kapso.execution.budget import BudgetSnapshot
 from kapso.execution.coding_agents.base import CodingAgentConfig, CodingResult
+from kapso.execution.coding_agents.usage_limit import UsageLimit
 from kapso.execution.experiment_workspace.experiment_workspace import ExperimentWorkspace
 from kapso.execution.search_strategies.base import SearchNode
 from kapso.execution.search_strategies.generic.strategy import GenericSearch
@@ -40,6 +41,7 @@ class FakeVerifier:
     script: Callable[[Path, str], None] = staticmethod(lambda verdict_path, prompt: None)
     error: Optional[str] = None   # a session that dies instead of finishing
     killed: bool = False          # ... cut at its deadline, the turn unfinished
+    usage_limit: Optional[UsageLimit] = None  # ... refused by the account
 
     def __init__(self, config):
         self.config = config
@@ -54,7 +56,13 @@ class FakeVerifier:
         FakeVerifier.script(verdict_path, prompt)
         if FakeVerifier.error:
             metadata = {"deadline_exceeded": True, "completed_before_kill": False} if FakeVerifier.killed else {}
-            return CodingResult(success=False, output="", error=FakeVerifier.error, metadata=metadata)
+            return CodingResult(
+                success=False,
+                output="",
+                error=FakeVerifier.error,
+                metadata=metadata,
+                usage_limit=FakeVerifier.usage_limit,
+            )
         return CodingResult(success=True, output="done")
 
     def get_cumulative_cost(self) -> float:
@@ -292,6 +300,19 @@ def test_a_session_that_dies_is_said_so_and_a_budget_clamp_ends_the_retries(stra
     silent = node_for(strategy, "generic_exp_0", node_id=2)
     strategy._verify_attempt(silent)
     assert len(FakeVerifier.calls) == 2 and silent.verification["summary"] == "the verification session wrote no verdict"
+
+
+def test_a_usage_limit_ends_the_verification_retries(strategy, monkeypatch):
+    monkeypatch.setattr(FakeVerifier, "error", "limit")
+    limit = UsageLimit(limited=True, host="claude_code")
+    monkeypatch.setattr(FakeVerifier, "usage_limit", limit)
+    silent = staticmethod(lambda verdict_path, prompt: None)
+    monkeypatch.setattr(FakeVerifier, "script", silent)
+    node = node_for(strategy)
+    strategy._verify_attempt(node)
+    assert len(FakeVerifier.calls) == 1
+    summary = node.verification["summary"]
+    assert summary == "the verification session failed: limit"
 
 
 def test_a_malformed_verdict_raises(strategy):

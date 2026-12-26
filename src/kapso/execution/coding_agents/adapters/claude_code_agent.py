@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -59,6 +60,7 @@ _COLORS = {
 }
 
 from kapso.execution.inbox import new_requests_for_session
+from kapso.execution.coding_agents.usage_limit import classify_usage_limit
 from kapso.execution.coding_agents.session_record import record_run, start_run
 from kapso.execution.coding_agents.transcripts import CLAUDE_HOST
 from kapso.execution.coding_agents.base import (
@@ -895,9 +897,11 @@ class ClaudeCodeCodingAgent(CodingAgentInterface):
             cumulative_input = 0
             cumulative_output = 0
             call_index_by_id: Dict[str, int] = {}
+            parsed_events: List[Dict[str, Any]] = []
             for line in raw_lines:
                 try:
                     event = json.loads(line)
+                    parsed_events.append(event)
                     if event.get("type") == "assistant":
                         msg = event.get("message", {})
                         for block in msg.get("content", []):
@@ -1020,6 +1024,11 @@ class ClaudeCodeCodingAgent(CodingAgentInterface):
                     },
                 )
 
+            found = classify_usage_limit(
+                CLAUDE_HOST, parsed_events, retcode, datetime.now()
+            )
+            usage_limit = found if found.limited else None
+
             if deadline_exceeded:
                 # A terminated call still spent real money and real time —
                 # record both instead of dropping them with the failure.
@@ -1036,6 +1045,7 @@ class ClaudeCodeCodingAgent(CodingAgentInterface):
                         )
                     ),
                     cost=total_cost,
+                    usage_limit=None if completed_before_kill else usage_limit,
                     metadata={
                         "model": model,
                         "auth_mode": self._auth_mode,
@@ -1067,6 +1077,7 @@ class ClaudeCodeCodingAgent(CodingAgentInterface):
                     output="\n".join(assistant_texts),
                     error=error_msg,
                     cost=total_cost,
+                    usage_limit=usage_limit,
                     metadata={
                         "model": model,
                         "auth_mode": self._auth_mode,
