@@ -103,7 +103,8 @@ its iteration, the implementation on its branch, the verification and the
 judge. A session has one line per run the host made for it, a resumed or
 retried session two or more; the line carries how the run ended
 (`success`, `error`, `timeout`, `paused` for a session the inbox stopped,
-`refused` for an answer the model's safeguards refused), its duration,
+`refused` for an answer the model's safeguards refused, `limited` for one
+the account's usage limit refused, which is not retried), its duration,
 its cost, its turns, the tools it used, the gates it called, the hooks
 that fired and how many denied, the delegates it asked; a run that
 resumed the session says why (`retry: tags missing` on a judge's second
@@ -112,8 +113,8 @@ run). An attempt the budget left unjudged says so on its `judge` line.
 harness setup, the engine's own inference sessions, and a node still in
 flight. `LESSONS` is one entry per source served, with who
 read which cards and which the judge found load-bearing per node;
-`SESSIONS FAILED` lists every run that ended `error`, `timeout` or
-`refused`, and names the kinds of which every run failed.
+`SESSIONS FAILED` lists every run that ended `error`, `timeout`,
+`refused` or `limited`, and names the kinds of which every run failed.
 
 ## One attempt in full
 

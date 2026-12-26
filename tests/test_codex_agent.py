@@ -37,6 +37,9 @@ case "$FAKE_CODEX_MODE" in
   sleep) sleep 60 ;;
   fail) exit 3 ;;
   nomsg) exit 0 ;;
+  limit)
+    echo '{"type":"error","message":"You’ve hit your usage limit."}'
+    exit 1 ;;
   mcp)
     echo '{"type":"thread.started","thread_id":"thr-1"}'
     echo 'warning: Model metadata for `m1` not found. Defaulting to fallback metadata'

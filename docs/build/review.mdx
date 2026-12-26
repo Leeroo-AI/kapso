@@ -41,7 +41,7 @@ and names `kapso watch`.
 | `rejected_candidates` | Candidates rejected for touching the evaluator, or voided by the harness's verification |
 | `callback_metrics`, `callback_primary_metric` | Your own evaluator's numbers, when you passed an `iteration_evaluator` |
 | `experience` | What the build was served: one entry per loaded source with its `reference`, `kind`, `resolved` location, pinned `head`, `provenance` and `scope`; empty when nothing was loaded |
-| `session_failures` | The sessions' runs that ended `error`, `timeout` or `refused`: each run's `label`, `module`, `host`, `exit` and `error`; empty when every run ended well |
+| `session_failures` | The sessions' runs that ended `error`, `timeout`, `refused` or `limited`: each run's `label`, `module`, `host`, `exit` and `error`; empty when every run ended well |
 
 `explain()` renders these as a block; `diff()` is `git diff` from the seed
 to the delivered commit, empty when nothing succeeded.

@@ -248,3 +248,68 @@ def test_the_codex_adapter_records_its_runs_with_null_where_its_host_says_nothin
     failed = agent.generate_code("prompt", timeout_seconds=30)
     assert not failed.success
     assert runs(record)[-1]["exit"] == "error" and "exited with code 3" in runs(record)[-1]["error"]
+
+
+def test_a_refused_claude_session_is_limited(tmp_path, monkeypatch):
+    record = session_record(tmp_path)
+    agent = claude_agent(tmp_path, monkeypatch, record)
+    rejected = stream_event(
+        {
+            "type": "rate_limit_event",
+            "rate_limit_info": {
+                "status": "rejected",
+                "rateLimitType": "five_hour",
+                "resetsAt": 1798300800,
+            },
+        }
+    )
+    failure = result_event("limit", 0.0, error=True)
+    script = "\n".join([INIT, rejected, failure, "raise SystemExit(1)"])
+    result = run_script(agent, monkeypatch, script)
+    assert not result.success and result.usage_limit.limit_type == "five_hour"
+    assert runs(record)[-1]["exit"] == "limited"
+    # The next invocation's own failure is an ordinary one.
+    boom = "\n".join([INIT, result_event("boom", 0.0, error=True)])
+    later = run_script(agent, monkeypatch, boom)
+    assert later.usage_limit is None and runs(record)[-1]["exit"] == "error"
+
+
+def test_a_codex_limit_is_this_invocations_not_the_streams(
+    tmp_path, fake_codex, monkeypatch  # noqa: F811
+):
+    """The stream artifact keeps every turn: the limit of an earlier one
+    must not mark a later failure."""
+    record = session_record(tmp_path)
+    agent = CodexCodingAgent(
+        CodingAgentConfig(
+            agent_type="codex",
+            model="m1",
+            debug_model="dbg",
+            agent_specific={
+                "stream_artifact_path": str(record.parent / "stream.jsonl"),
+                "session_record_path": str(record),
+            },
+        )
+    )
+    agent.initialize(str(fake_codex))
+    monkeypatch.setenv("FAKE_CODEX_MODE", "limit")
+    limited = agent.generate_code("prompt", timeout_seconds=30)
+    assert limited.usage_limit.host == "codex"
+    monkeypatch.setenv("FAKE_CODEX_MODE", "fail")
+    failed = agent.generate_code("prompt", timeout_seconds=30)
+    assert failed.usage_limit is None
+    assert [entry["exit"] for entry in runs(record)] == ["limited", "error"]
+
+
+def test_a_line_the_claude_adapter_skips_does_not_fail_the_turn(
+    tmp_path,
+    monkeypatch,
+):
+    """The adapter skips a line that is not valid JSON, and classification
+    reads only what it parsed."""
+    agent = claude_agent(tmp_path, monkeypatch, session_record(tmp_path))
+    agent._session_record_path = None
+    broken = 'print("{not json}")'
+    script = "\n".join([INIT, broken, result_event("done", 0.1)])
+    result = run_script(agent, monkeypatch, script)
+    assert result.success and result.usage_limit is None

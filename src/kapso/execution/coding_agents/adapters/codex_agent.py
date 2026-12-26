@@ -26,10 +26,12 @@ import subprocess
 import tempfile
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from kapso.execution.inbox import new_requests_for_session
+from kapso.execution.coding_agents.usage_limit import classify_usage_limit
 from kapso.execution.coding_agents.session_record import record_run, start_run
 from kapso.execution.coding_agents.transcripts import CODEX_EVENT_HEAD, CODEX_HOST, events, stream_lines
 from kapso.execution.coding_agents.base import (
@@ -429,8 +431,13 @@ class CodexCodingAgent(CodingAgentInterface):
         # every line lands in the stream artifact; streaming mode also tees
         # it to the console, matching the claude adapter's live transcript.
         # With --json the first event names the thread, the resume handle.
+        # This invocation's own lines: the stream artifact holds every
+        # turn's, and an earlier turn's limit is not this one's.
+        turn_lines: List[str] = []
+
         def _drain() -> None:
             for line in process.stdout:
+                turn_lines.append(line)
                 stream_file.write(line)
                 stream_file.flush()
                 if self._thread_id is None:
@@ -521,6 +528,15 @@ class CodexCodingAgent(CodingAgentInterface):
         elif not last_message:
             error = "Codex CLI produced no final message"
         success = error is None
+        usage_limit = None
+        if error is not None:
+            # mcp_tool_calls parsed these lines already, with the same
+            # parser.
+            turn_events = events(turn_lines, CODEX_EVENT_HEAD)
+            found = classify_usage_limit(
+                CODEX_HOST, turn_events, process.returncode, datetime.now()
+            )
+            usage_limit = found if found.limited else None
 
         return CodingResult(
             success=success,
@@ -528,6 +544,7 @@ class CodexCodingAgent(CodingAgentInterface):
             files_changed=self._changed_files(),
             error=error,
             cost=0.0,
+            usage_limit=usage_limit,
             metadata={
                 "deadline_exceeded": timed_out,
                 "elapsed_seconds": elapsed,

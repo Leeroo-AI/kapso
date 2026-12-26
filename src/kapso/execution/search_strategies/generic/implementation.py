@@ -382,7 +382,13 @@ def run_implementation(
             deadline_kill = bool((result.metadata or {}).get(
                 "deadline_exceeded"
             ))
-            if implementation_fallback_model and not deadline_kill:
+            # Nor is a usage limit: the fallback model runs on the same
+            # account, so it would be refused too.
+            if (
+                implementation_fallback_model
+                and not deadline_kill
+                and result.usage_limit is None
+            ):
                 logger.warning(
                     "[GenericSearch] Retrying the implementation on "
                     f"fallback model {implementation_fallback_model}"
