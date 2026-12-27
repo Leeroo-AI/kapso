@@ -24,6 +24,7 @@ from kapso.experience.sources import (
     SCOPES,
     ExperienceError,
     ExperienceSource,
+    IngestError,
     bank_head,
     count_cards,
     experience_settings,
@@ -34,7 +35,6 @@ from kapso.experience.sources import (
     pull_home,
     resolve_source,
 )
-from kapso.experience.ingest import IngestError
 from kapso.experience.store import ExperienceStore, IndexRecord
 
 __all__ = [

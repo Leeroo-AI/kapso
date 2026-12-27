@@ -15,9 +15,8 @@ from kapso.execution.evaluation_integrity import EvaluationIntegrityError
 from kapso.execution.experiment_workspace.experiment_workspace import WorkspaceCheckoutError
 from kapso.execution.inbox import CampaignRunningError, InboxOpenError
 from kapso.execution.run_checkpoint import RunCheckpointError
-from kapso.experience.ingest import IngestError
 from kapso.experience.reference import ExperienceReferenceError
-from kapso.experience.sources import ExperienceError
+from kapso.experience.sources import ExperienceError, IngestError
 from kapso.gated_mcp.presets import GateCapabilityError
 from kapso.handles import BriefError, SolutionError
 from kapso.harness.export import HarnessExportError
