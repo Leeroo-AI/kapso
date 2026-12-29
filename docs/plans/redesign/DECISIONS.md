@@ -3731,3 +3731,27 @@ runner would be the dual code path Rule 7 forbids.
 
 **Where.** The merge commit 4734dc45 on `redesign` (the ports in its message), `benchmarks/kg_retrieval/`,
 `src/kapso/cli/inbox.py`, `src/kapso/kapso.py`, the two ledger tests.
+
+## The A/B check is a command, off by default, decided on the validation score at 2% (2026-12-29)
+
+`learning.ab` was a config block and a verdict function with no runner.
+`kapso learn dev ab` runs the check now: the same tasks built twice by
+one command that differs only in the bank, for a learner version its exam
+accepted or for one lesson of a bank. It amends the entry of 2026-10-30,
+"A learner version is promoted on the scorecard alone": with
+`learning.ab.required: true` an accepted version waits for its win;
+shipped `false`, promotion is the scorecard's as before. The behaviour
+scenarios stay the operator's.
+
+**Why.** Off by default and never on every `learn()`, because six tasks
+are twelve builds. The validation score, because choosing a bank by a
+test score is selecting on test. A swap test at 2% in place of "the mean
+is above one standard error", which calls two equal banks a win about one
+time in five at five pairs; six tasks is the fewest that can show a win
+at 2%, and then all six must improve. The relative difference lets tasks
+in different metrics stand together. The guard for tasks where the bank
+is thin went with the brief that fed it. The front pages say what ships:
+an optional check.
+
+**Where.** `src/kapso/learning/ab.py`, `ab_run.py` and `develop.py`,
+grader-scoring §2.5, `docs/learn/development-mode.mdx`.

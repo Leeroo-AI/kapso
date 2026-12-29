@@ -105,13 +105,47 @@ flowchart TD
     Dev --> Gaunt[gauntlet: its verdict rolls into the scorecard]
     Gaunt --> Full[grade_full on the held-out split]
     Full --> Card{scorecard decision}
-    Card -->|accept| Promote([Promoted: the ledger's incumbent])
     Card -->|reject or within-noise| Block([Not promoted])
+    Card -->|accept| Required{learning.ab.required}
+    Required -->|false, as shipped| Promote([Promoted: the ledger's incumbent])
+    Required -->|true| AB[ab: the same tasks built with both banks]
+    AB -->|win| Promote
+    AB -->|within noise or regression| Block
     Behave[behave: scenarios, read by the operator] -.-> Card
-    AB[ab: arms, its blocking flag read by the operator] -.-> Card
 ```
 
-One gate is wired into promotion: the gauntlet's verdict rolls into the scorecard (a `FAIL` with an `accept` is refused), and `develop` promotes on the scorecard's `accept` and on nothing else. Two more checks ship as commands an operator runs beside it; their results are read by a person, not by the driver. **Behaviour scenarios** (`kapso learn dev behave --all`, or `--scenario ./scenarios/serve-thin-bank`) are judged by a cross-model reviewer against fixtures whose correct outcome a person authored and signed at creation: a directory holds `scenario.yaml` naming the machinery under test (`serve`, `grade-exam`, `update` or `frozen`), `truth.md` and `rubric.md`; a semantic `FAIL` is the operator's reason to withhold the version. **A/B arms** are the causal instrument: two otherwise identical builds differ only in the bank they are served, the frame judges the paired per-task deltas with their standard errors, a guard KPI checks the candidate is never worse where the bank is thin, and the verdict carries a `blocking` flag: with `learning.ab.required` set, anything short of a win blocks, and a run that did not happen is recorded as not-run, never as passed; it ships as `false`, with `learning.ab.pairs` at `5`.
+`develop` promotes on the scorecard's `accept`, with the gauntlet's verdict rolled in (a `FAIL` with an `accept` is refused). With `learning.ab.required: true` an accepted version waits for a win in the A/B check below; it ships as `false`. **Behaviour scenarios** (`kapso learn dev behave --all`, or `--scenario ./scenarios/serve-thin-bank`) are the operator's to run and to read: a cross-model reviewer judges them against fixtures whose correct outcome a person authored and signed at creation. A directory holds `scenario.yaml` naming the machinery under test (`serve`, `grade-exam`, `update` or `frozen`), `truth.md` and `rubric.md`; a semantic `FAIL` is the operator's reason to withhold the version.
+
+### Does a new bank help?
+
+The exam says a bank agrees with past runs. The A/B check says whether being served it makes a build better: it builds the same tasks twice, once with each bank, and compares the validation scores. It is optional, and only this command starts it.
+
+```bash
+kapso learn dev ab --learner-version crew_v5 --tasks tasks.yaml       # an accepted version's bank against the one before it
+kapso learn dev ab --lesson lr_20261229T101500 --tasks tasks.yaml     # your bank with a lesson against your bank just before it
+```
+
+`git -C ~/.kapso/bank.git tag` lists your bank's lessons. A task is the command that builds it, with `{bank}` and `{campaign}` where the bank and the output directory go:
+
+```yaml
+- name: churn
+  command: >-
+    kapso build --brief churn/kapso-brief.md --evaluation churn/evaluation
+    --data churn/data --repo churn/repo --experience {bank} --output {campaign}
+```
+
+Both builds of a task are that command with only those two filled in, so the bank is the one thing that differs. The banks, the tasks and the rule are frozen before the first build. The builds run one at a time, so six tasks are twelve builds in a row, and running the same command again continues a check that stopped.
+
+**What counts as a win.** Each task gives the gain as a share of the larger score, and a build that delivers nothing loses its task. Were the two banks equal, swapping them within a task would change nothing, so the check counts how many of the possible swaps look at least this good. At `learning.ab.false_win_rate` (shipped at `0.02`) or less it is a win, the mirror image is a regression, and the rest is within noise. With `learning.ab.pairs` tasks (shipped at `6`) a win means that all six improved; more tasks leave room for a small loss and catch a real gain more often.
+
+**Choosing tasks.** The check cannot see these for you:
+
+- The new bank has not learned from the task.
+- The first attempt does not reach the target. A task both builds solve at once shows nothing.
+- The task brings its own `--evaluation`, and nothing it reads changes until the check is done.
+- The two builds share no directory they write to. `kapso build` keeps everything under its campaign directory; a command that keeps a cache of its own does not.
+
+`learning/ab/<name>/verdict.yaml` holds the verdict, both scores of every task and the lessons each build opened; a learner version's verdict is on its row of the versions ledger too. A check gives one verdict and is not repeated: trying again until it wins would be picking a result.
 
 ## Codify
 

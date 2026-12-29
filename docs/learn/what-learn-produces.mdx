@@ -9,7 +9,7 @@ A campaign starts out knowing its [experience](/docs/experience): what was measu
 
 Each lesson is a card with a credence score (the card's reliability score), boundary conditions on where it applies (its scope and the conditions in its body) and the evidence behind every update, so the next build's ideation and implementation can decide how far to rely on it rather than simply retrieving it.
 
-Everything in the bank comes from experiments: each lesson is induced or deduced from the traces of experimentation runs, and after every run `learn()` updates its credence and boundaries from the lesson's effect on the final outcome. Changes to the bank are experiments too: every updated lesson is A/B tested by running the same build with and without it, so an improvement is measured, not guessed. The bank is a git repository, so you can [share it, list the banks available to you and update them](/docs/experience/share) with `kapso experience share`, `kapso experience list` and `kapso experience update`.
+Everything in the bank comes from experiments: each lesson is induced or deduced from the traces of experimentation runs, and after every run `learn()` updates its credence and boundaries from the lesson's effect on the final outcome. A lesson can be tested the same way: an optional [A/B check](/docs/learn/development-mode#does-a-new-bank-help), off by default, builds the same tasks with and without it and compares the validation scores. The bank is a git repository, so you can [share it, list the banks available to you and update them](/docs/experience/share) with `kapso experience share`, `kapso experience list` and `kapso experience update`.
 
 ```bash
 kapso learn ./campaign
@@ -74,8 +74,7 @@ After each run, `learn()`:
 
 1. updates the credence and the boundaries of the lessons the run used, from their effect on the result (the evidence ledger's verdicts: `confirm`, `weaken`, `refine`, `refute`);
 2. induces lessons from similar traces, or deduces one from a single piece of evidence and its mechanism;
-3. merges lessons that overlap, the successor linked to what it generalises;
-4. A/B tests the updated lessons by running the same build with and without them, so an update is measured rather than guessed ([Development mode](/docs/learn/development-mode) has the arms and their verdict).
+3. merges lessons that overlap, the successor linked to what it generalises.
 
 ## Where the bank lives
 
