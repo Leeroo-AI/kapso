@@ -37,8 +37,9 @@ from decimal import Decimal, localcontext
 from fractions import Fraction
 from pathlib import Path
 
-# A numeric type by its leading word, so that `interval` and `point` are not read as integers.
-NUMERIC_TYPE = re.compile(r"(u?(tiny|small|big|huge)?int(eger)?\d*|decimal|numeric|bignumeric|number|double|float\d*|real)\b")
+# A numeric type by its leading word, so that `interval` and `point` are not read as integers, and not a list or
+# array of numbers (`FLOAT[2]`, `INTEGER[]`), which isnan() does not take.
+NUMERIC_TYPE = re.compile(r"(u?(tiny|small|big|huge)?int(eger)?\d*|decimal|numeric|bignumeric|number|double|float\d*|real)\b(?!.*\[)")
 FLOAT_MARKERS = ("double", "float", "real")
 NUMBER = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")

@@ -69,10 +69,11 @@ resource's consumers, and state the coverage boundary.
 ```
 
 Every key but `model` is optional. `finite: "auto"` discovers the floating-point columns
-from the information schema and errors when the metadata is unavailable; a list names
-them instead. A `custom` or generated query must return exactly one row with one non-null
-value, a finite non-negative integer for a violation count. `reconcile` compares two
-scalars as exact decimals within `tolerance` (absolute; `relative_tolerance` for a ratio).
+from the information schema, except list and array columns, and errors when the metadata
+is unavailable; a list names them instead. A `custom` or generated query must return
+exactly one row with one non-null value, a finite non-negative integer for a violation
+count. `reconcile` compares two scalars as exact decimals within `tolerance` (absolute;
+`relative_tolerance` for a ratio).
 `no_gaps` finds interior daily gaps among the rows present; to prove coverage, declare the
 expected population as the `source` of a `completeness` check (an entity list crossed with
 a period spine, as above) so missing endpoints and whole partitions count. `bounds` and
