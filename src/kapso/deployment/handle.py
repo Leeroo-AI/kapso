@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 import git
 
 from kapso.core.config import load_config
+from kapso.core.processes import signal_process_group
 from kapso.deployment.errors import DeployError
 from kapso.deployment.record import DeploymentRecord, RUNNING, STOPPED, now, open_record
 from kapso.deployment.targets import FUNCTION, HTTP, RUN_SCRIPT, SCRIPTS_DIR
@@ -82,10 +83,11 @@ def _end_group(process: subprocess.Popen) -> None:
 
 
 def _communicate(process: subprocess.Popen, payload: Optional[str], deadline_seconds: float) -> Optional[Tuple[str, str]]:
-    """The process's stdout and stderr once it ends, or None when it is
-    still running at the deadline, killed then with its children. Pumped
-    in a thread so a large output never blocks it, and bounded without
-    an exception."""
+    """The process's stdout and stderr once it ends, or None when it, or a
+    child it left on them, is still running at the deadline, its group
+    killed then. Pumped in a thread so a large output never blocks it. A
+    child in a group of its own is out of the signal's reach and is waited
+    for."""
     collected: Dict[str, str] = {}
 
     def pump() -> None:
@@ -95,7 +97,10 @@ def _communicate(process: subprocess.Popen, payload: Optional[str], deadline_sec
     thread.start()
     thread.join(timeout=deadline_seconds)
     if thread.is_alive():
-        _end_group(process)
+        # Even when the process itself has ended: a child it left can be
+        # what holds the pipes. Not reaped first: Linux then refuses the
+        # signal when all that is left in the group is another user's.
+        signal_process_group(process.pid, signal.SIGKILL)
         thread.join()
         return None
     return collected["out"], collected["err"]
@@ -252,7 +257,7 @@ class Software:
         )
         ended = _communicate(process, json.dumps(inputs), self._call_timeout)
         if ended is None:
-            return {"status": "error", "error": f"{RUN_SCRIPT} did not answer within {self._call_timeout:g} s and was killed"}
+            return {"status": "error", "error": f"{RUN_SCRIPT} did not answer within {self._call_timeout:g} s, or left a process on its output; its process group was killed"}
         out, err = ended
         if process.returncode != 0:
             return {"status": "error", "error": err.strip() or f"{RUN_SCRIPT} exited {process.returncode}"}
@@ -458,14 +463,15 @@ class Software:
         """One lifecycle script from the record's target directory, the
         workspace as its working directory; its update lines written into
         the record when it succeeds. A script still running at the
-        timeout is killed with what it started, and counts as failed."""
+        timeout, or one that left a process on its output, has its process
+        group killed and counts as failed."""
         process = subprocess.Popen(
             ["bash", str(self._script(name))], cwd=self.workspace, env=self._environment(),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
         )
         ended = _communicate(process, None, self._script_timeout)
         if ended is None:
-            return 1, "", f"{name} did not end within {self._script_timeout:g} s and was killed, with what it started"
+            return 1, "", f"{name} did not end within {self._script_timeout:g} s, or left a process on its output; its process group was killed"
         out, err = ended
         if process.returncode == 0:
             self._take_updates(out)
