@@ -25,6 +25,9 @@ from kapso.learning.graders.split import assert_batch_disjoint
 from kapso.learning.trajectory_store import TrajectoryStore
 from kapso.learning.update_frame import UpdateFrame, init_bank
 
+# What a version's row says until `kapso learn dev ab` has judged it.
+AB_NOT_RUN = "not-run"
+
 
 def _chronological_batches(
     split: Dict[str, Any], batch_size: int
@@ -152,24 +155,71 @@ class DevelopmentDriver:
         return checkout
 
     def _ledger_row(self, learner_version: str, scorecard_dir: Path) -> None:
-        """The keep-best ledger (§4.4): a learner version replaces the
-        incumbent only on an `accept` decision; the ledger records every
-        version's exam either way."""
-        ledger_path = Path(self.develop_config["versions_ledger"]).expanduser()
-        ledger_path.parent.mkdir(parents=True, exist_ok=True)
-        ledger = (
-            yaml.safe_load(ledger_path.read_text()) if ledger_path.is_file() else None
-        ) or {"incumbent": None, "versions": []}
+        """The keep-best ledger (§4.4): every version's exam, beside the
+        incumbent of that day; `promoted` says whether the version takes
+        that place now or waits for its A/B check."""
+        ledger = read_ledger(self.learning_config)
         scorecard = yaml.safe_load((scorecard_dir / "scorecard.yaml").read_text())
-        decision = scorecard["verdict"]["decision"]
-        ledger["versions"].append({
+        row = {
             "version": learner_version,
+            "previous": ledger["incumbent"],
             "scorecard": str(scorecard_dir / "scorecard.yaml"),
             "split_version": scorecard["split_version"],
-            "decision": decision,
+            "decision": scorecard["verdict"]["decision"],
+            "ab": AB_NOT_RUN,
             "recorded": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        })
-        if decision == "accept":
+        }
+        ledger["versions"].append(row)
+        if promoted(row, self.learning_config["ab"]):
             ledger["incumbent"] = learner_version
-        with open(ledger_path, "w") as handle:
-            yaml.safe_dump(ledger, handle, sort_keys=False)
+        elif row["decision"] == "accept":
+            print(
+                f"{learner_version} was accepted and waits for its A/B check (learning.ab.required): "
+                f"kapso learn dev ab --learner-version {learner_version} --tasks <file>"
+            )
+        write_ledger(self.learning_config, ledger)
+
+
+# ------------------------------------------------------- the versions ledger
+
+def promoted(row: Dict[str, Any], ab_config: Dict[str, Any]) -> bool:
+    """Whether a version takes the incumbent's place: its exam's `accept`,
+    and an A/B win too where `learning.ab.required` asks for one. A check
+    that did not run never counts as passed."""
+    return row["decision"] == "accept" and (not ab_config["required"] or row["ab"] == "win")
+
+
+def read_ledger(learning_config: Dict[str, Any]) -> Dict[str, Any]:
+    path = Path(learning_config["develop"]["versions_ledger"]).expanduser()
+    return (yaml.safe_load(path.read_text()) if path.is_file() else None) or {"incumbent": None, "versions": []}
+
+
+def write_ledger(learning_config: Dict[str, Any], ledger: Dict[str, Any]) -> None:
+    path = Path(learning_config["develop"]["versions_ledger"]).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as handle:
+        yaml.safe_dump(ledger, handle, sort_keys=False)
+
+
+def accepted_version(learning_config: Dict[str, Any], learner_version: str) -> Dict[str, Any]:
+    """The row of a version its exam accepted: the A/B check comes last, so
+    a version without that is refused before any build."""
+    rows = {row["version"]: row for row in read_ledger(learning_config)["versions"]}
+    if learner_version not in rows:
+        raise ValueError(f"{learner_version} is not in the versions ledger (`kapso learn dev develop` puts it there)")
+    row = rows[learner_version]
+    if row["decision"] != "accept":
+        raise ValueError(f"{learner_version}'s exam said {row['decision']}: the A/B check is for an accepted version")
+    return row
+
+
+def record_ab_verdict(learning_config: Dict[str, Any], learner_version: str, verdict: str) -> None:
+    """The A/B verdict on the version's row, and the promotion that waited
+    for it when `learning.ab.required` is on."""
+    ledger = read_ledger(learning_config)
+    row = next(row for row in ledger["versions"] if row["version"] == learner_version)
+    row["ab"] = verdict
+    if learning_config["ab"]["required"] and promoted(row, learning_config["ab"]):
+        ledger["incumbent"] = learner_version
+    write_ledger(learning_config, ledger)
+    print(f"Versions ledger: {learner_version} has ab: {verdict}; the incumbent is {ledger['incumbent']}")

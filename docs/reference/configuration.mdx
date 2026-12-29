@@ -557,7 +557,7 @@ Everything about trajectory learning: mining finished campaigns into an evidence
 | `codify` | The codify pipeline |
 | `develop` | The development regime |
 | `behavior` | Behavior scenarios |
-| `ab` | A/B arm settings |
+| `ab` | The optional A/B check of a bank: `required` holds a learner version's promotion until it wins, `pairs` is the fewest tasks, `false_win_rate` is how often two equal banks may be called a win, `run_root` is where checks are kept |
 | `import_report_dir` | Where import reports are written |
 | `status_dir` | Where status files are written |
 
@@ -577,6 +577,10 @@ learning:
   update_crew:
     default_version: crew_v4
     run_root: learning/runs
+  ab:
+    required: false
+    pairs: 6
+    false_win_rate: 0.02
 ```
 
 The store and the bank are Kapso's own state and live under `~/.kapso`, outside the project you run from, so a campaign's `--data-dir` and seed copy never pick them up.
