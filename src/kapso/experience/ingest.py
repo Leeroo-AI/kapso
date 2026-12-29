@@ -20,6 +20,7 @@ import requests
 from pypdf import PdfReader
 
 from kapso.experience.reference import RESERVED, valid_index_name
+from kapso.experience.sources import IngestError
 from kapso.experience.store import ExperienceStore, IndexRecord
 from kapso.knowledge_base.learners import KnowledgePipeline, Source
 from kapso.knowledge_base.learners.defaults import learner_defaults
@@ -35,10 +36,6 @@ _URL_SCHEMES = ("http://", "https://")
 _PDF_MAGIC = b"%PDF-"
 _TEXT_MEDIA_TYPES = ("text/plain", "text/markdown")
 _PAPER_SUFFIXES = (".pdf", ".txt", ".md")
-
-
-class IngestError(ValueError):
-    """A corpus that cannot be ingested, with the line that would make it."""
 
 
 def collection_name(name: str, index_id: str) -> str:
