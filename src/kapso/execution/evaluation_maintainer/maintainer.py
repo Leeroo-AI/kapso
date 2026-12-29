@@ -64,25 +64,30 @@ def evaluation_command(*, fidelity: str, fraction: float, seed: int) -> str:
 
 
 def parse_manifest_line(stdout: str) -> Dict[str, Any]:
-    """Parse the single KAPSO_EVAL_MANIFEST JSON line an evaluation prints."""
-    for line in stdout.splitlines():
-        stripped = line.strip()
-        if stripped.startswith(MANIFEST_MARKER):
-            payload = json.loads(stripped[len(MANIFEST_MARKER):].strip())
-            for key in ("fidelity", "fraction", "seed", "items",
-                        "total_items"):
-                if key not in payload:
-                    raise EvaluationMaintainerError(
-                        f"Evaluation manifest line is missing {key!r}"
-                    )
-            if payload["items"] <= 0 or payload["total_items"] <= 0:
-                raise EvaluationMaintainerError(
-                    "Evaluation manifest item counts must be positive"
-                )
-            return payload
-    raise EvaluationMaintainerError(
-        f"Evaluation output contains no {MANIFEST_MARKER} line"
-    )
+    """Parse the final KAPSO_EVAL_MANIFEST JSON line an evaluation prints.
+
+    The last line is the evaluator's own: a grader may stream the
+    candidate's output before it prints its result."""
+    manifest_lines = [
+        line.strip()
+        for line in stdout.splitlines()
+        if line.strip().startswith(MANIFEST_MARKER)
+    ]
+    if not manifest_lines:
+        raise EvaluationMaintainerError(
+            f"Evaluation output contains no {MANIFEST_MARKER} line"
+        )
+    payload = json.loads(manifest_lines[-1][len(MANIFEST_MARKER):].strip())
+    for key in ("fidelity", "fraction", "seed", "items", "total_items"):
+        if key not in payload:
+            raise EvaluationMaintainerError(
+                f"Evaluation manifest line is missing {key!r}"
+            )
+    if payload["items"] <= 0 or payload["total_items"] <= 0:
+        raise EvaluationMaintainerError(
+            "Evaluation manifest item counts must be positive"
+        )
+    return payload
 
 
 @dataclass(frozen=True)
