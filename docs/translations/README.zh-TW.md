@@ -74,7 +74,7 @@ Kapso 是一個開源引擎，它執行實驗、部署最佳解決方案，並�
 | 部分 | 動詞 | 作用 |
 |------|------|--------------|
 | [**智慧實驗**](https://docs.leeroo.com/docs/build/brief) | `.build()` | 每個實驗都是一個在自己的分支上實作並評分的假設，組成一棵樹。構思階段借鑑先前的實驗與教訓庫，並依預期回報對照預算重新排序想法，使其貼合此環境，而非僅是單純 LLM 或 RAG 的泛用想法；任何實驗都無法碰觸的帶指紋評估器負責驗證結果，模組則可提出評估更新，交由驗證者核准。[運作方式 →](https://docs.leeroo.com/docs/evolve/overview) |
-| [**學習**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | 每條教訓都是從實驗追蹤紀錄中歸納或演繹而來，並帶有可信度分數、其適用範圍的邊界及其證據；`learn()` 會依每次執行的結果更新它們，並透過分別在有無該變更的情況下重新 build 來對每項變更進行 A/B 測試，因此改進是量測出來的，而非猜測。教訓庫建立在 git 之上：`kapso experience share`、`list` 與 `update`。[Experience →](https://docs.leeroo.com/docs/experience) 說明一次 build 會被提供哪些內容。 |
+| [**學習**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | 每條教訓都是從實驗追蹤紀錄中歸納或演繹而來，並帶有可信度分數、其適用範圍的邊界及其證據；`learn()` 會依每次執行的結果更新它們；可選的 A/B 測試會在有無某條教訓的情況下分別 build 相同的任務，以量測它是否有幫助。教訓庫建立在 git 之上：`kapso experience share`、`list` 與 `update`。[Experience →](https://docs.leeroo.com/docs/experience) 說明一次 build 會被提供哪些內容。 |
 | [**部署**](https://docs.leeroo.com/docs/deploy/targets) | `.deploy()` | 一段同類型但較短的實驗，將最佳解決方案適配到目標技術堆疊，加以部署，並證明健康檢查與一次實際呼叫皆可運作。內建 Docker、Modal、BentoCloud 與 LangGraph Platform；harness 可以新增目標。 |
 | [**領域適應**](https://docs.leeroo.com/docs/harnesses) | `kapso harness` | harness 是 Kapso 的領域套件：某個領域（例如預測式建模）的知識與工作流程，讓 build 永遠不必從零開始，也是教訓庫累積之處。內建預測式建模與競技程式設計；可在外掛中以 `/kapso:harness` 或在 CLI 中以 `kapso harness` 撰寫你自己的 harness。 |
 

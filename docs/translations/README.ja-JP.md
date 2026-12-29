@@ -74,7 +74,7 @@ Kapsoは、実験を実行し、最良のソリューションをデプロイし
 | 要素 | 動詞 | 何をするか |
 |------|------|--------------|
 | [**スマートな実験**](https://docs.leeroo.com/docs/build/brief) | `.build()` | 各実験は、ツリーの中で独自のブランチ上に実装されスコア付けされる一つの仮説です。アイデア出しは過去の実験とレッスンバンクを参照し、予算に対する期待リターンでアイデアを再ランク付けするため、素のLLMやRAGの汎用的なアイデアではなく、この環境に適合したものになります。どの実験も触れることのできないフィンガープリント付きの評価器が結果を検証し、モジュールは検証者が承認するための評価の更新を提案できます。[仕組み →](https://docs.leeroo.com/docs/evolve/overview) |
-| [**学習**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | すべてのレッスンは実験のトレースから帰納または演繹され、信頼度スコア、適用範囲を示す境界、そしてそのエビデンスを持ちます。`learn()`は各実行の結果からそれらを更新し、あらゆる変更をそれあり・なしで再ビルドしてA/Bテストするため、改善は推測ではなく測定されます。バンクはgitの上に構築されています: `kapso experience share`、`list`、`update`。[Experience →](https://docs.leeroo.com/docs/experience)は、ビルドに何が提供されるかを定めます。 |
+| [**学習**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | すべてのレッスンは実験のトレースから帰納または演繹され、信頼度スコア、適用範囲を示す境界、そしてそのエビデンスを持ちます。`learn()`は各実行の結果からそれらを更新します。任意で実行できるA/Bテストは、同じタスクをあるレッスンあり・なしでビルドし、そのレッスンが役立つかどうかを測定します。バンクはgitの上に構築されています: `kapso experience share`、`list`、`update`。[Experience →](https://docs.leeroo.com/docs/experience)は、ビルドに何が提供されるかを定めます。 |
 | [**デプロイ**](https://docs.leeroo.com/docs/deploy/targets) | `.deploy()` | 同じ種類のより短い実験が、最良のソリューションをターゲットスタックに適応させてデプロイし、ヘルスチェックと動作する呼び出しを実証します。Docker、Modal、BentoCloud、LangGraph Platformが同梱されており、harnessはターゲットを追加できます。 |
 | [**ドメイン適応**](https://docs.leeroo.com/docs/harnesses) | `kapso harness` | harnessはKapsoのドメインパッケージです。予測モデリングのような領域の知識とワークフローを収めているため、ビルドがゼロから始まることはなく、レッスンバンクが蓄積される場所でもあります。予測モデリングと競技プログラミングが同梱されています。自分のharnessは、プラグインの`/kapso:harness`またはCLIの`kapso harness`で書けます。 |
 

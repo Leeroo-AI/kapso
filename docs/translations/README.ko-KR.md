@@ -74,7 +74,7 @@ Kapso는 실험을 실행하고, 최선의 솔루션을 배포하며, 모든 실
 | 구성 요소 | 동사 | 하는 일 |
 |------|------|--------------|
 | [**스마트 실험**](https://docs.leeroo.com/docs/build/brief) | `.build()` | 각 실험은 하나의 가설을 자체 브랜치에서 구현하고 점수를 매긴 것으로, 트리를 이룹니다. 아이디어 구상은 이전 실험과 교훈 뱅크를 바탕으로 하며 예산 대비 기대 수익에 따라 아이디어를 재정렬하므로, 순수 LLM이나 RAG의 일반적인 아이디어가 아니라 이 환경에 맞는 아이디어가 나옵니다; 어떤 실험도 손댈 수 없는 지문이 찍힌 평가기가 결과를 검증하고, 모듈은 검증기가 승인하도록 평가 갱신을 제안할 수 있습니다. [작동 방식 →](https://docs.leeroo.com/docs/evolve/overview) |
-| [**학습**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | 모든 교훈은 실험 트레이스에서 귀납 또는 연역되며 신뢰도 점수, 적용 범위에 대한 경계, 그 증거를 지닙니다; `learn()`은 각 실행의 결과로부터 이를 갱신하고, 모든 변경을 해당 변경이 있는 경우와 없는 경우로 다시 빌드하여 A/B 테스트하므로 개선은 추측이 아니라 측정됩니다. 뱅크는 git 위에 구축됩니다: `kapso experience share`, `list`, `update`. [경험 →](https://docs.leeroo.com/docs/experience)은 빌드에 무엇이 제공되는지를 정의합니다. |
+| [**학습**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | 모든 교훈은 실험 트레이스에서 귀납 또는 연역되며 신뢰도 점수, 적용 범위에 대한 경계, 그 증거를 지닙니다; `learn()`은 각 실행의 결과로부터 이를 갱신하며, 선택 사항인 A/B 테스트는 같은 작업을 교훈이 있는 경우와 없는 경우로 빌드하여 그 교훈이 도움이 되는지 측정합니다. 뱅크는 git 위에 구축됩니다: `kapso experience share`, `list`, `update`. [경험 →](https://docs.leeroo.com/docs/experience)은 빌드에 무엇이 제공되는지를 정의합니다. |
 | [**배포**](https://docs.leeroo.com/docs/deploy/targets) | `.deploy()` | 같은 종류의 더 짧은 실험이 최선의 솔루션을 대상 스택에 맞게 적응시키고, 배포하며, 상태 점검과 실제 호출이 동작함을 증명합니다. Docker, Modal, BentoCloud, LangGraph Platform이 기본 제공되며, harness가 대상을 추가할 수 있습니다. |
 | [**도메인 적응**](https://docs.leeroo.com/docs/harnesses) | `kapso harness` | harness는 Kapso의 도메인 패키지입니다: 예측 모델링과 같은 영역의 지식과 워크플로를 담아 빌드가 결코 맨땅에서 시작하지 않게 하며, 교훈 뱅크가 축적되는 곳입니다. 예측 모델링과 경쟁 프로그래밍이 기본 제공되며, 플러그인에서는 `/kapso:harness`로, CLI에서는 `kapso harness`로 직접 작성하세요. |
 

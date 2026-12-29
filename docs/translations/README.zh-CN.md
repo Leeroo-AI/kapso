@@ -74,7 +74,7 @@ Kapso 是一个开源引擎，它运行实验、部署最佳解决方案，并�
 | 部分 | 动词 | 作用 |
 |------|------|--------------|
 | [**智能实验**](https://docs.leeroo.com/docs/build/brief) | `.build()` | 每个实验都是一个假设，在自己的分支上实现并评分，组成一棵树。构思借鉴先前的实验和经验教训库，并按预期收益与预算的对比对想法重新排序，使其贴合当前环境，而不是裸 LLM 或 RAG 给出的泛泛之谈；一个任何实验都无法触碰、带指纹的评估器负责验证结果，模块可以提出评估更新，交由验证器批准。[工作原理 →](https://docs.leeroo.com/docs/evolve/overview) |
-| [**学习**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | 每条经验教训都是从实验轨迹中归纳或演绎而来，带有置信度分数、说明其适用范围的边界及其证据；`learn()` 根据每次运行的结果更新它们，并通过带与不带某项改动分别重新构建来对每项改动做 A/B 测试，因此改进是测量出来的，而不是猜出来的。经验教训库基于 git 构建：`kapso experience share`、`list` 和 `update`。[经验 →](https://docs.leeroo.com/docs/experience) 指明一次构建被提供了什么。 |
+| [**学习**](https://docs.leeroo.com/docs/learn/what-learn-produces) | `.learn()` / `.load_experience()` | 每条经验教训都是从实验轨迹中归纳或演绎而来，带有置信度分数、说明其适用范围的边界及其证据；`learn()` 根据每次运行的结果更新它们；可选的 A/B 测试会在带与不带某条经验教训的情况下分别构建相同的任务，以测量它是否有帮助。经验教训库基于 git 构建：`kapso experience share`、`list` 和 `update`。[经验 →](https://docs.leeroo.com/docs/experience) 指明一次构建被提供了什么。 |
 | [**部署**](https://docs.leeroo.com/docs/deploy/targets) | `.deploy()` | 一轮更短的同类实验将最佳解决方案适配到目标技术栈，部署它，并证明健康检查通过且调用可用。内置 Docker、Modal、BentoCloud 和 LangGraph Platform；harness 可以添加新的目标。 |
 | [**领域适配**](https://docs.leeroo.com/docs/harnesses) | `kapso harness` | harness 是 Kapso 的领域包：某一领域（如预测建模）的知识与工作流，使构建永远不必从零开始，也是经验教训库积累的地方。内置预测建模和竞技编程；用插件中的 `/kapso:harness` 或 CLI 中的 `kapso harness` 编写你自己的。 |
 
