@@ -285,7 +285,6 @@ def stub_store_clients(monkeypatch, weaviate_error=None, neo4j_error=None):
 
     cls = graph.KGGraphSearch
     monkeypatch.setattr(cls, "_initialize_llm", lambda self: None)
-    monkeypatch.setattr(graph, "HAS_WEAVIATE", True)
     monkeypatch.setattr(graph.weaviate, "connect_to_custom", connect_weaviate)
     monkeypatch.setattr(graph, "HAS_NEO4J", True)
     monkeypatch.setattr(graph.GraphDatabase, "driver", neo4j_driver)

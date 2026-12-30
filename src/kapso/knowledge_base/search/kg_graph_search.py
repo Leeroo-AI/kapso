@@ -28,6 +28,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 from urllib.parse import urlparse
 
+import weaviate
+import weaviate.classes as wvc
+
 # Optional dependencies (may not be installed)
 try:
     from neo4j import GraphDatabase
@@ -35,15 +38,6 @@ try:
 except ImportError:
     GraphDatabase = None
     HAS_NEO4J = False
-
-try:
-    import weaviate
-    import weaviate.classes as wvc
-    HAS_WEAVIATE = True
-except ImportError:
-    weaviate = None
-    wvc = None
-    HAS_WEAVIATE = False
 
 from kapso import __version__ as KAPSO_VERSION
 from kapso.knowledge_base.search.base import (
@@ -674,10 +668,6 @@ class KGGraphSearch(KnowledgeSearch):
     
     def _initialize_weaviate(self) -> None:
         """Initialize Weaviate client."""
-        if not HAS_WEAVIATE:
-            logger.warning("weaviate-client package not installed.")
-            return
-            
         # Both channels are named explicitly: the gRPC port is not derived
         # from the HTTP one, so a second Weaviate on other ports (a test
         # stack beside production) is reached on both.
@@ -933,7 +923,7 @@ class KGGraphSearch(KnowledgeSearch):
     
     def _ensure_weaviate_collection(self) -> None:
         """Create Weaviate collection if it doesn't exist."""
-        if not HAS_WEAVIATE or not self._weaviate_client:
+        if not self._weaviate_client:
             return
             
         try:
@@ -1182,10 +1172,7 @@ Only include pages that would actually help answer the query.
             List of KGResultItem ranked by fused score
         """
         if not self._weaviate_client:
-            raise RuntimeError(
-                "Weaviate is not connected "
-                "(closed, or weaviate-client not installed)"
-            )
+            raise RuntimeError("Weaviate is not connected (closed)")
         
         # Generate query embedding (raises on failure)
         query_embedding = self._embedder.embed_query(query)
@@ -1346,7 +1333,7 @@ Only include pages that would actually help answer the query.
         Returns:
             WikiPage if found, None otherwise
         """
-        if not HAS_WEAVIATE or not self._weaviate_client:
+        if not self._weaviate_client:
             logger.warning("Weaviate not available for page retrieval")
             return None
         
@@ -1915,7 +1902,7 @@ Only include pages that would actually help answer the query.
         reembed: bool = False,
     ) -> bool:
         """Update a page in Weaviate."""
-        if not HAS_WEAVIATE or not self._weaviate_client:
+        if not self._weaviate_client:
             return False
         
         collection = self._weaviate_client.collections.get(self.weaviate_collection)
