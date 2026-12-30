@@ -11,8 +11,10 @@ import pytest
 from kapso.learning.bank_remote import (
     bank_origin,
     connect_bank,
+    sync_bank,
 )
 from kapso.learning.update_frame import init_bank
+from tests.test_bank_retriever import card_text
 
 
 def make_home(tmp_path) -> Path:
@@ -73,3 +75,76 @@ def test_connect_to_unreachable_url_leaves_the_bank_untouched(tmp_path):
     with pytest.raises(RuntimeError, match="not reachable"):
         connect_bank(home, str(tmp_path / "typo.git"))
     assert bank_origin(home) == str(share)
+
+
+def test_sync_merges_divergent_bare_banks_and_keeps_append_only_journals(tmp_path):
+    """Regression: two writers can recover a bare bank after both commit."""
+    seed = make_home(tmp_path / "seed")
+    remote = tmp_path / "team.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(seed), str(remote)], check=True)
+    alice = tmp_path / "alice.git"
+    bob = tmp_path / "bob.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(remote), str(alice)], check=True)
+    subprocess.run(["git", "clone", "-q", "--bare", str(remote), str(bob)], check=True)
+    for home in (alice, bob):
+        subprocess.run(
+            ["git", "--git-dir", str(home), "remote", "set-url", "origin", str(remote)],
+            check=True,
+        )
+
+    def append(home, name, target):
+        work = tmp_path / f"work-{name}"
+        subprocess.run(["git", "clone", "-q", str(home), str(work)], check=True)
+        path = work / "log.md"
+        path.write_text(path.read_text() + f"- {name}\n")
+        (work / "insights" / f"{name}.md").write_text(card_text(name))
+        subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+        subprocess.run(
+            ["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", name],
+            check=True, capture_output=True,
+        )
+        subprocess.run(["git", "-C", str(work), "push", "-q", str(target), "main"], check=True)
+
+    append(alice, "alice", remote)
+    append(bob, "bob", bob)
+    assert sync_bank(bob) == "merged"
+    journal = subprocess.run(
+        ["git", "--git-dir", str(bob), "show", "main:log.md"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    assert "- alice\n" in journal and "- bob\n" in journal
+    assert subprocess.run(
+        ["git", "--git-dir", str(bob), "cat-file", "-e", "main:insights/alice.md"],
+        check=False,
+    ).returncode == 0
+    assert subprocess.run(
+        ["git", "--git-dir", str(bob), "cat-file", "-e", "main:insights/bob.md"],
+        check=False,
+    ).returncode == 0
+
+
+def test_sync_refuses_a_same_card_conflict_without_moving_the_bank(tmp_path):
+    """Regression: a merge never silently chooses one writer's card."""
+    seed = make_home(tmp_path / "seed")
+    remote = tmp_path / "team.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(seed), str(remote)], check=True)
+    bob = tmp_path / "bob.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(remote), str(bob)], check=True)
+    subprocess.run(["git", "--git-dir", str(bob), "remote", "set-url", "origin", str(remote)], check=True)
+
+    alice_work = tmp_path / "work-alice"
+    bob_work = tmp_path / "work-bob"
+    for work, text in ((alice_work, "alice"), (bob_work, "bob")):
+        subprocess.run(["git", "clone", "-q", str(seed), str(work)], check=True)
+        (work / "insights" / "shared.md").write_text(card_text("shared", body=f"# {text}\n\n**Rule:** {text}\n"))
+        subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
+        subprocess.run(
+            ["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", text],
+            check=True, capture_output=True,
+        )
+    subprocess.run(["git", "-C", str(alice_work), "push", "-q", str(remote), "main"], check=True)
+    subprocess.run(["git", "-C", str(bob_work), "push", "-q", str(bob), "main"], check=True)
+    before = git_head(bob)
+    with pytest.raises(RuntimeError, match=r"insights/shared\.md"):
+        sync_bank(bob)
+    assert git_head(bob) == before
