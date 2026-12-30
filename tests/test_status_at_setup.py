@@ -118,7 +118,9 @@ def test_watch_follow_ends_when_the_writer_is_gone(tmp_path, monkeypatch, capsys
         raise AssertionError("watch --follow kept waiting on a dead writer")
 
     monkeypatch.setattr(watch_cli.time, "sleep", no_second_frame)
-    _run(monkeypatch, "watch", str(campaign), "--follow")
+    with pytest.raises(SystemExit) as stopped:
+        _run(monkeypatch, "watch", str(campaign), "--follow")
+    assert stopped.value.code == 1
     assert "DEAD" in capsys.readouterr().out
 
 
@@ -148,6 +150,32 @@ def test_watch_follow_waits_through_a_detached_resume(tmp_path, monkeypatch, cap
     out = capsys.readouterr().out
     assert waits and "starting again" in out
     assert "best: 0.9  node 2" in out.split("\x1b[2J\x1b[H")[-1]
+
+
+def test_watch_follow_ends_when_the_resumed_run_dies_before_its_status(tmp_path, monkeypatch, capsys):
+    """A resume whose child dies at a launch check never writes a status:
+    following it ends with the stopped line and exit 1, not on the earlier
+    run's `done`."""
+    campaign = tmp_path / "campaign"
+    (campaign / ".kapso").mkdir(parents=True)
+    BuildStatus(campaign / ".kapso" / "status.json", phase="setup").done(stopped_reason="waiting_for_user")
+    receipt = launch_receipt_path(campaign)
+    launch = {"pid": os.getpid(), "log": "campaign.log", "argv": [], "started_at": datetime.now(timezone.utc).isoformat()}
+    receipt.write_text(json.dumps(launch))
+    gone = subprocess.Popen([sys.executable, "-c", "pass"])
+    gone.wait()
+    waits: List[float] = []
+
+    def the_child_dies(seconds: float) -> None:
+        assert not waits, "watch --follow kept waiting on a dead resume"
+        waits.append(seconds)
+        receipt.write_text(json.dumps({**launch, "pid": gone.pid}))
+
+    monkeypatch.setattr(watch_cli.time, "sleep", the_child_dies)
+    with pytest.raises(SystemExit) as stopped:
+        _run(monkeypatch, "watch", str(campaign), "--follow")
+    assert stopped.value.code == 1 and len(waits) == 1
+    assert capsys.readouterr().out.strip().endswith("stopped before writing a status; the log says why: campaign.log")
 
 
 # ---------------------------------------------------------- the strategy

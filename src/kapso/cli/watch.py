@@ -90,10 +90,13 @@ def cmd_watch(args) -> None:
         view = Kapso.status(args.path)
         print("\x1b[2J\x1b[H" + view.explain(), flush=True)
         # A killed writer never reaches a terminal state: DEAD ends it too,
-        # unless a detached resume is starting over this earlier status.
+        # unless a detached resume is starting over this earlier status. DEAD
+        # exits 1: the file still says running, so the code is the only sign.
         if view.state in ("done", "failed") or view.dead:
             receipt = None if campaign.is_file() else read_launch_receipt(campaign)
             if receipt is None or not _newer_than_status(receipt, args.path):
+                if view.dead:
+                    sys.exit(1)
                 return
             if launch_alive(receipt) is False:
                 _say_launch_state(receipt, campaign, args.json)
