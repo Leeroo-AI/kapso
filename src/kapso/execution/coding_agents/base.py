@@ -50,8 +50,9 @@ class CodingResult:
     refused: bool = False
 
     # Set when the account's usage limit refused the session (None else):
-    # the same account cannot run another one before the reset, so a
-    # caller must not retry it.
+    # the same model cannot run another one before the reset, so a caller
+    # must not retry it there. A limit can belong to one model, so an
+    # implementation still falls back to implementation.fallback_model.
     usage_limit: Optional[UsageLimit] = None
 
 

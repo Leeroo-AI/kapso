@@ -104,7 +104,9 @@ judge. A session has one line per run the host made for it, a resumed or
 retried session two or more; the line carries how the run ended
 (`success`, `error`, `timeout`, `paused` for a session the inbox stopped,
 `refused` for an answer the model's safeguards refused, `limited` for one
-the account's usage limit refused, which is not retried), its duration,
+the account's usage limit refused, which is not retried on the same model;
+an implementation still falls back to `implementation.fallback_model`,
+since a limit can belong to one model), its duration,
 its cost, its turns, the tools it used, the gates it called, the hooks
 that fired and how many denied, the delegates it asked; a run that
 resumed the session says why (`retry: tags missing` on a judge's second

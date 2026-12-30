@@ -19,7 +19,6 @@ from kapso.execution.search_strategies.generic.implementation import (
     run_implementation,
 )
 
-from kapso.execution.coding_agents.usage_limit import UsageLimit
 from implementation_support import MCP_TOOL, FakeWorkspace, no_staging
 
 
@@ -180,30 +179,6 @@ def test_the_crash_retry_reads_a_note_left_while_the_first_session_ran(tmp_path,
     assert retry.startswith("the prompt\n\n## Notes from the person running this campaign") and note in retry
     assert "NOTE: a previous session on this lane ended prematurely (provider kill)" in retry
     assert (output, build_error) == ("<score>null</score>", None)
-
-
-def test_a_usage_limited_session_is_not_retried(tmp_path, monkeypatch):
-    """The fallback model runs on the same account."""
-    prompts = []
-
-    def session(prompt):
-        prompts.append(prompt)
-        return SimpleNamespace(
-            success=False,
-            output="",
-            metadata={"tool_calls": []},
-            error="limit",
-            usage_limit=UsageLimit(limited=True, host="claude_code"),
-        )
-
-    _, _, _, _, build_error = run_session(
-        tmp_path,
-        monkeypatch,
-        session,
-        fallback_model="the-fallback-model",
-    )
-
-    assert len(prompts) == 1 and build_error == "limit"
 
 
 def test_dead_session_without_an_error_message_fails_loud(tmp_path, monkeypatch):
