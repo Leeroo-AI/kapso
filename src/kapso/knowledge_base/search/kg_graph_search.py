@@ -30,14 +30,7 @@ from urllib.parse import urlparse
 
 import weaviate
 import weaviate.classes as wvc
-
-# Optional dependencies (may not be installed)
-try:
-    from neo4j import GraphDatabase
-    HAS_NEO4J = True
-except ImportError:
-    GraphDatabase = None
-    HAS_NEO4J = False
+from neo4j import GraphDatabase
 
 from kapso import __version__ as KAPSO_VERSION
 from kapso.knowledge_base.search.base import (
@@ -57,9 +50,9 @@ from kapso.core.cli_inference import CliInference
 logger = logging.getLogger(__name__)
 
 # A graph read or write on a search without a Neo4j driver. A refused
-# connection raises in the constructor, so only close() and a missing
-# neo4j package leave the driver unset.
-NEO4J_NOT_CONNECTED = "Neo4j is not connected (closed, or neo4j not installed)"
+# connection raises in the constructor, so only close() leaves the
+# driver unset.
+NEO4J_NOT_CONNECTED = "Neo4j is not connected (closed)"
 
 
 # =============================================================================
@@ -646,10 +639,6 @@ class KGGraphSearch(KnowledgeSearch):
     
     def _initialize_neo4j(self) -> None:
         """Initialize Neo4j driver."""
-        if not HAS_NEO4J:
-            logger.warning("neo4j package not installed. Graph features disabled.")
-            return
-            
         # The endpoint and user are config; the password is the one
         # connection secret and comes from the environment. It has no
         # default: without it the search stops here, naming the variable.
@@ -1960,7 +1949,7 @@ Only include pages that would actually help answer the query.
         rebuild_edges: bool = False,
     ) -> bool:
         """Update a page in Neo4j."""
-        if not HAS_NEO4J or not self._neo4j_driver:
+        if not self._neo4j_driver:
             return False
         
         with self._neo4j_driver.session() as session:
