@@ -84,6 +84,15 @@ def test_a_build_with_no_successful_candidate_has_no_branch_and_an_empty_diff(tm
     assert Solution.open(workspace) == solution
 
 
+def test_diff_reads_a_candidate_file_that_is_not_utf8(tmp_path):
+    base = git_workspace(tmp_path)
+    (tmp_path / "cities.csv").write_bytes("café;Zürich\n".encode("latin-1"))
+    git(tmp_path, "add", "cities.csv")
+    git(tmp_path, "commit", "-q", "-m", "a latin-1 data file")
+    solution = make_solution(tmp_path, base_commit=base, commit=git(tmp_path, "rev-parse", "HEAD"))
+    assert "+caf\ufffd;Z\ufffdrich" in solution.diff()
+
+
 def test_the_registered_evaluator_is_recorded(tmp_path, monkeypatch):
     workspace = tmp_path / "ws"
     git_workspace(workspace)

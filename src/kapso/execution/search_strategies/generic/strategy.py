@@ -983,10 +983,12 @@ class GenericSearch(SearchStrategy):
         directory.mkdir(parents=True, exist_ok=True)
         # The attempt's own changes: the engine's bookkeeping under .kapso/
         # (repo memory, for one) is committed on the branch too and is not
-        # the verifier's to read.
-        (directory / "diff.patch").write_text(
-            self.workspace.repo.git.diff(f"main...{node.branch_name}", "--", ".", ":(exclude).kapso"),
-            encoding="utf-8",
+        # the verifier's to read. Written as the bytes git gives: a file the
+        # candidate commits need not be UTF-8.
+        (directory / "diff.patch").write_bytes(
+            self.workspace.repo.git.diff(
+                f"main...{node.branch_name}", "--", ".", ":(exclude).kapso", stdout_as_string=False
+            )
         )
         (directory / "evaluation_output.txt").write_text(node.evaluation_output or "", encoding="utf-8")
         verdict_path = directory / VERDICT_FILE

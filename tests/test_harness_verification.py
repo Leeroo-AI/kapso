@@ -178,6 +178,22 @@ def test_a_valid_verdict_reaches_the_judge_and_the_record(strategy, tmp_path, ha
     assert Solution.open(tmp_path / "campaign").verification == node.verification
 
 
+def test_a_candidate_file_that_is_not_utf8_reaches_the_verifier_as_committed(strategy, tmp_path):
+    campaign = tmp_path / "campaign"
+    row = "café;Zürich\n".encode("latin-1")
+    run_git(campaign, "checkout", "-q", "generic_exp_0")
+    (campaign / "cities.csv").write_bytes(row)
+    run_git(campaign, "add", "cities.csv")
+    run_git(campaign, "commit", "-q", "-m", "a latin-1 data file")
+    run_git(campaign, "checkout", "-q", "main")
+
+    node = node_for(strategy)
+    strategy._verify_attempt(node)
+    assert node.verification["verdict"] == "valid"
+    [call] = FakeVerifier.calls
+    assert b"+" + row in (call["verdict_path"].parent / "diff.patch").read_bytes()
+
+
 def test_a_void_verdict_clears_the_score_and_the_judge_cannot_resurrect_it(strategy):
     FakeVerifier.script = staticmethod(void_verdict)
     node = node_for(strategy)
