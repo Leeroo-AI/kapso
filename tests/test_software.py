@@ -232,7 +232,7 @@ def test_a_script_deployment_runs_the_targets_run_py_with_the_values_and_options
     )
     assert software.run({"a": 1}) == {"status": "success", "output": {"echo": {"a": 1}, "schedule": "*/5 * * * *", "app": "kapso-x"}}
     assert software.run({"fail": True}) == {"status": "error", "error": "script failed"}
-    assert software.run({"hang": True}) == {"status": "error", "error": "run.py did not answer within 1 s and was killed"}
+    assert software.run({"hang": True}) == {"status": "error", "error": "run.py did not answer within 1 s, or left a process on its output; its process group was killed"}
 
 
 def test_a_target_without_run_py_refuses_the_call(tmp_path):
@@ -298,7 +298,7 @@ def test_a_script_killed_at_its_timeout_takes_its_children_with_it(tmp_path):
         tmp_path, run={"kind": "script"}, script_timeout=1.0,
         scripts={"start.sh": "sleep 30 &\necho $! > child.pid\nwait\n"},
     )
-    with pytest.raises(DeployError, match="start.sh exited 1: start.sh did not end within 1 s and was killed, with what it started"):
+    with pytest.raises(DeployError, match="start.sh exited 1: start.sh did not end within 1 s, or left a process on its output; its process group was killed"):
         software.start()
     child = int((software.workspace / "child.pid").read_text())
     deadline = time.monotonic() + 5
@@ -308,6 +308,30 @@ def test_a_script_killed_at_its_timeout_takes_its_children_with_it(tmp_path):
             break
         time.sleep(0.1)
     assert not try_alive
+
+
+# A child on the script's own output, which it outlives by far.
+LEFT_RUNNING = "(sleep 20; touch survived) &\n"
+
+
+@pytest.mark.parametrize("script", ["start.sh", "run.py"])
+def test_a_child_that_outlives_its_script_ends_at_the_timeout(tmp_path, script):
+    """The script has ended and its child still holds the output: the
+    deadline ends the child instead of waiting for it."""
+    software = deployed(
+        tmp_path, run={"kind": "script"}, call_timeout=2.0, script_timeout=2.0,
+        scripts={"start.sh": LEFT_RUNNING, "run.py": f"import subprocess\nsubprocess.run(['sh', '-c', {LEFT_RUNNING!r}])\n"},
+    )
+    threads = set(threading.enumerate())
+    if script == "start.sh":
+        with pytest.raises(DeployError, match="start.sh did not end within 2 s, or left a process on its output"):
+            software.start()
+    else:
+        assert "run.py did not answer within 2 s, or left a process on its output" in software.run({})["error"]
+    # Nothing reads the output any more, so the child has closed it: ended
+    # by the kill, or by itself after leaving its file.
+    assert set(threading.enumerate()) <= threads
+    assert not (software.workspace / "survived").exists()
 
 
 def test_a_failed_deployment_with_no_target_opens_and_says_there_is_nothing_to_stop(tmp_path):
