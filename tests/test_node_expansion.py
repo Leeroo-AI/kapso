@@ -239,7 +239,7 @@ def test_implementation_prompt_injects_lane_brief(monkeypatch, tmp_path):
     strategy.hosted = None
     strategy.shared_artifacts_brief = "No shared-cache artifacts registered yet."
     monkeypatch.setattr(
-        GenericSearch, "_render_budget_status", lambda self: "budget"
+        GenericSearch, "_render_budget_status", lambda self, *args, **kwargs: "budget"
     )
     monkeypatch.setattr(
         GenericSearch, "_evaluation_instructions", lambda self: "eval"

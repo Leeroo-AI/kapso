@@ -171,7 +171,7 @@ Three roles name the build's sessions. **Ideation** proposes candidates; **imple
 | `ideation.candidates_per_member` | Candidates each member is asked for. With one member and one candidate no selector runs |
 | `ideation.ensemble` | Parallel members, `[{cli, model, effort, lens}, …]`, each a spec of its own over the hosts table (`model` and `effort` optional, the host's where unset). Their candidates are pooled by the selector |
 | `ideation.selector` | `{cli, model, effort}`: the session that ranks the pool. Required when the pool holds more than one candidate |
-| `ideation.lens_planner` | `{cli, model, effort, timeout}`: the session that designs each member's lens per iteration and names the design axes the judge reports on |
+| `ideation.lens_planner` | `{cli, model, effort, timeout}`: the session, on either host, that designs each member's lens per iteration and names the design axes the judge reports on. It researches with its host's own web search |
 | `ideation.ensemble_time_split` | `{member_fraction, selector_fraction, selector_min_seconds}`: how the ideation clamp is carved between the members and the selector. Absent, each takes the whole clamp |
 | `implementation.fallback_model` | A second model tried once when an implementation session crashes (a provider's safety kill). `null` retries nothing |
 | `gate_failure_policy` | A gate the machine cannot serve: `warn` continues and says so, `skip` continues silently, `error` stops |

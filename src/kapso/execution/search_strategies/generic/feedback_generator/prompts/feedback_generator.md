@@ -154,7 +154,9 @@ to its idiosyncrasies. When writing feedback:
 
 ## Return economics (how to judge an iteration's worth)
 
-The campaign is rewarded ONLY for closing the gap to the GOAL's target bar.
+The campaign is rewarded ONLY for closing the gap to the GOAL's target bar
+(where the goal states no bar, the bar is the best score the budget can
+reach: never look one up).
 An iteration that ships a stable result near the previous champion while the
 champion is far from the bar is a LOSS — it bought no return and spent
 budget. Say that plainly in your feedback when it happens: name the

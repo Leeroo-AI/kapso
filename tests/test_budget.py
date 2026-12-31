@@ -6,6 +6,7 @@ composition, the fingerprint carve-out that makes budget top-up possible,
 and the observe_budget hook reaching strategies each iteration.
 """
 
+import time
 from pathlib import Path
 
 import git
@@ -335,11 +336,31 @@ def test_budget_status_block_renders_in_all_modes(tmp_path):
         cost_budget_usd=10.0,
         finalization_reserve_seconds=1200,
     )
+    strategy.budget_snapshot_monotonic = None
     budgeted_text = strategy._render_budget_status()
     assert "Iteration 4 of 10." in budgeted_text
     assert "Elapsed 30 of 100 budgeted minutes." in budgeted_text
     assert "searchable time remaining: 50 minutes" in budgeted_text
     assert "Spent $2.50 of $10.00." in budgeted_text
+    # A round that ends within half the searchable remainder leaves room for the next.
+    assert "This round began 0 minutes ago." in budgeted_text
+    assert "ends within about 25 minutes from now" in budgeted_text
+    assert "stopped after" not in budgeted_text
+
+    # A session that starts 20 minutes into the round reads the time as it is
+    # then, not as it was at the round's start, and its own limit beside it.
+    strategy.budget_snapshot_monotonic = time.monotonic() - 1200
+    late_text = strategy._render_budget_status(session_limit_seconds=900)
+    assert "Elapsed 50 of 100 budgeted minutes." in late_text
+    assert "searchable time remaining: 30 minutes" in late_text
+    assert "This session is stopped after 15 minutes." in late_text
+    assert "This round began 20 minutes ago." in late_text
+    assert "ends within about 5 minutes from now" in late_text
+
+    # Past the point where the remainder could cover this round's own length.
+    strategy.budget_snapshot_monotonic = time.monotonic() - 1800
+    assert "No further round can start after this one" in strategy._render_budget_status()
+    strategy.budget_snapshot_monotonic = None
 
     strategy.shared_artifacts_brief = "No shared-cache artifacts registered yet."
     rendered = strategy._build_ideation_prompt(

@@ -13,6 +13,7 @@ import git
 import pytest
 
 import kapso.execution.evaluation_maintainer.maintainer as maintainer_module
+from kapso.execution import evaluation_archive_sandbox as sandbox
 from kapso.execution.coding_agents.base import CodingAgentConfig
 from kapso.execution.evaluation_maintainer import (
     EvaluationChangeRequest,
@@ -140,6 +141,29 @@ def test_setup_registers_v1_and_commits(tmp_path, monkeypatch):
     # The registered invocation contract uses CLI arguments, never env vars.
     command = maintainer.evaluation_command(fidelity="fast", fraction=0.15)
     assert "--fidelity fast" in command and "KAPSO_EVAL" not in command
+
+
+def test_a_suite_that_ships_its_entrypoint_is_registered_without_a_session(tmp_path, monkeypatch):
+    """The caller's suite already holds the entrypoint: no session runs (so
+    none can write another one), the calibration run verifies it, and the
+    registered evaluator is the provided tree, byte for byte."""
+    workspace = _workspace(tmp_path)
+    write_wrapper(workspace)
+    provided = {path.name: path.read_bytes() for path in (workspace / "kapso_evaluation").iterdir()}
+    monkeypatch.setattr(
+        maintainer_module.CodingAgentFactory, "create",
+        classmethod(lambda cls, config: pytest.fail("no session is run for a provided entrypoint")),
+    )
+    version = make_maintainer(workspace).setup(goal="improve accuracy", eval_dir=str(workspace), data_dir=None)
+    assert (version.version, version.provenance) == (1, "provided")
+    assert {path.name: path.read_bytes() for path in (workspace / "kapso_evaluation").iterdir()} == provided
+    assert version.evaluator_id == sandbox.fingerprint_tree(workspace / "kapso_evaluation")
+    # A calibration that fails still stops the setup: the entrypoint is verified by running it.
+    (tmp_path / "failing").mkdir()
+    failing = _workspace(tmp_path / "failing")
+    write_wrapper(failing)
+    with pytest.raises(EvaluationMaintainerError, match="Calibration run failed"):
+        make_maintainer(failing, fake_runner(returncode=2)).setup(goal="g", eval_dir=str(failing), data_dir=None)
 
 
 def test_provided_bytes_are_immutable_as_a_post_condition(

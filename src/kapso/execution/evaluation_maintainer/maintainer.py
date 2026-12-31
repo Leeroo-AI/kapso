@@ -169,8 +169,12 @@ class EvaluationMaintainer:
         staged: Optional[StagedHarness] = None,
     ) -> EvaluatorVersion:
         """Verify-or-build the evaluator, time it, register v1, commit.
-        ``staged`` is the harness's setup module for this session, or None."""
+        ``staged`` is the harness's setup module for this session, or None.
+        A provided suite that ships its own entrypoint needs no session: there
+        is nothing left to write, and the calibration run below is what
+        verifies it."""
         provided = eval_dir is not None
+        entrypoint_provided = provided and (self.evaluation_dir / ENTRYPOINT_NAME).is_file()
         if provided:
             # The provided files were copied into kapso_evaluation/ by
             # workspace setup; their manifest is the immutability baseline.
@@ -208,11 +212,12 @@ class EvaluationMaintainer:
                 },
             )
 
-        result = self._run_session(prompt, staged)
-        if not result.success:
-            raise EvaluationMaintainerError(
-                f"Maintainer agent call failed: {result.error}"
-            )
+        if not entrypoint_provided:
+            result = self._run_session(prompt, staged)
+            if not result.success:
+                raise EvaluationMaintainerError(
+                    f"Maintainer agent call failed: {result.error}"
+                )
         self._enforce_provided_immutable()
 
         timing, calibration_manifest = self._run_calibration()

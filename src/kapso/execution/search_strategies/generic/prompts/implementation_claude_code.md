@@ -58,6 +58,8 @@ implementing anything:
    the profile contradicts, adjust within the solution's intent and record
    the discrepancy.
 4. **Persist the profile**: write/update `kapso_evaluation/eval_profile.md`
+   (`eval_profile.md` in the repository root when the evaluation was
+   provided: a provided folder is not added to)
    and commit it. Future iterations inherit this file — verify and extend
    it, do not re-measure what is already measured.
 5. **Report scores per stratum**: wherever the eval output allows, record

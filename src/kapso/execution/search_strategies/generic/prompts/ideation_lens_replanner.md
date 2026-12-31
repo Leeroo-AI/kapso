@@ -75,7 +75,7 @@ whenever new evidence contradicts it.
   new family's ceiling is meaningfully beyond the champion. You may re-aim
   one lens or all of them; unreplaced lenses must be restated verbatim.
 - A lens is a BIAS for the members, not a cage; write each as one dense
-  line, the way a research lead would re-brief a sub-team. WebSearch is
+  line, the way a research lead would re-brief a sub-team. Web search is
   available if a new family needs grounding — budget it tightly.
 
 ## Output format (STRICT — the system parses these tags)

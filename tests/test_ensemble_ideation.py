@@ -99,7 +99,8 @@ def _patched_super_init():
 def make_ensemble_strategy(tmp_path, monkeypatch, *, ensemble, selector,
                            claude_output, selector_output, codex_output,
                            codex_timed_out=False, claude_success=True,
-                           selector_success=True, web=True, candidates_per_member=3):
+                           selector_success=True, web=True, candidates_per_member=3,
+                           codex_tool_calls=()):
     events = {"claude_prompts": [], "codex_calls": [], "configs": []}
     selected_dir = str(tmp_path / "selected-parent")
 
@@ -149,10 +150,11 @@ def make_ensemble_strategy(tmp_path, monkeypatch, *, ensemble, selector,
         events["codex_calls"].append(
             {"model": model, "cwd": cwd, "timeout": timeout_seconds,
              "effort": effort, "artifacts_dir": artifacts_dir, "prompt": prompt,
-             "web_search": web_search, "env_strip": env_strip, "env_defaults": env_defaults}
+             "web_search": web_search, "env_strip": env_strip, "env_defaults": env_defaults,
+             "extra_args": extra_args}
         )
         meta = {"last_message_empty": not codex_output, "stream_tail": "",
-                "stream_path": None, "last_path": None}
+                "stream_path": None, "last_path": None, "tool_calls": codex_tool_calls}
         return codex_output, codex_timed_out, 1.0, meta
 
     monkeypatch.setattr(factory_module.CodingAgentFactory, "create", classmethod(lambda cls, config: FakeAgent(config)))
@@ -235,10 +237,11 @@ def test_fanout_pools_candidates_and_selector_choice_wins(tmp_path, monkeypatch)
     assert events["codex_calls"][0]["effort"] == "xhigh"
 
 
-def test_member_prompts_describe_only_the_gates_each_member_mounts(tmp_path, monkeypatch):
-    """One prompt per member, not one per phase: a claude member mounts the
-    gates and is told how to use them; a codex member runs read-only with no
-    MCP, so its prompt names no gate tool at all."""
+def test_every_member_mounts_the_gates_and_is_told_how_to_use_them(tmp_path, monkeypatch):
+    """The gates reach a claude member through its session config and a codex
+    member through the CLI's overrides, their tools approved up front (under
+    a sandbox `codex exec` refuses a call it would have to ask about); each
+    member's prompt describes them, and a codex member's calls are counted."""
     strategy, events = make_ensemble_strategy(
         tmp_path, monkeypatch,
         ensemble=[dict(CODEX_MEMBER), dict(CLAUDE_MEMBER)],
@@ -246,15 +249,17 @@ def test_member_prompts_describe_only_the_gates_each_member_mounts(tmp_path, mon
         claude_output=f"<solution>{_plan('claude A')}</solution>",
         codex_output=f"<solution>{_plan('codex A')}</solution>",
         selector_output=f"<solution>{_plan('winner')}</solution>",
+        codex_tool_calls=[{"name": "mcp__gated-knowledge__get_top_experiments", "input": {"k": 5}, "result": "none"}],
     )
     monkeypatch.setattr(
         ideation_module, "get_mcp_config",
         lambda **kw: (
-            {"leeroopedia": {"type": "http", "url": "https://mcp.leeroopedia.com/mcp?token=x", "timeout": 600000}},
-            ["mcp__leeroopedia__search_knowledge", "mcp__leeroopedia__review_plan"],
+            {"leeroopedia": {"type": "http", "url": "https://mcp.leeroopedia.com/mcp?token=x", "timeout": 600000},
+             "gated-knowledge": {"command": "python", "args": ["-m", "kapso.gated_mcp.server"], "env": {"MCP_ENABLED_GATES": "experiment_history"}}},
+            ["mcp__leeroopedia__search_knowledge", "mcp__leeroopedia__review_plan", "mcp__gated-knowledge__get_top_experiments"],
         ),
     )
-    strategy._generate_solution("problem", "main")
+    _, _, telemetry = strategy._generate_solution("problem", "main")
 
     member_prompts = [p for is_sel, p in events["claude_prompts"] if not is_sel]
     assert len(member_prompts) == 1
@@ -262,10 +267,13 @@ def test_member_prompts_describe_only_the_gates_each_member_mounts(tmp_path, mon
     assert "**review_plan**" in member_prompts[0]
     assert "{{knowledge_tools}}" not in member_prompts[0]
 
-    codex_prompt = events["codex_calls"][0]["prompt"]
-    assert "Leeroopedia" not in codex_prompt
-    assert "MCP Tools" not in codex_prompt
-    assert "{{knowledge_tools}}" not in codex_prompt
+    codex_call = events["codex_calls"][0]
+    assert "### Leeroopedia (MCP Tools)" in codex_call["prompt"]
+    assert "{{knowledge_tools}}" not in codex_call["prompt"]
+    assert 'mcp_servers.gated-knowledge.command="python"' in codex_call["extra_args"]
+    for server in ("leeroopedia", "gated-knowledge"):
+        assert f'mcp_servers.{server}.default_tools_approval_mode="approve"' in codex_call["extra_args"]
+    assert telemetry["experiment_history.get_top_experiments"] == 1
 
 
 def test_every_member_and_the_selector_read_the_campaigns_notes(tmp_path, monkeypatch):
@@ -549,7 +557,7 @@ def test_codex_runner_builds_command_and_strips_openai_key(tmp_path, monkeypatch
     assert duration >= 0
     assert meta["last_message_empty"] is False
     assert captured["cmd"][:7] == [
-        "codex", "--search", "exec", "--json", "--sandbox", "read-only",
+        "codex", "--search", "exec", "--json", "--sandbox", "workspace-write",
         "--skip-git-repo-check",
     ]
     assert "--output-last-message" in captured["cmd"]
@@ -610,7 +618,7 @@ def test_codex_zero_candidates_retries_once(tmp_path, monkeypatch):
     def flaky_codex(prompt, model, cwd, timeout_seconds, effort=None, artifacts_dir=None, web_search=True, extra_args=None, extra_env=None, record_path=None, env_strip=None, env_defaults=None):
         calls["n"] += 1
         meta = {"last_message_empty": calls["n"] == 1, "stream_tail": "boom",
-                "stream_path": None, "last_path": None}
+                "stream_path": None, "last_path": None, "tool_calls": []}
         if calls["n"] == 1:
             return "", False, 1.0, meta
         return f"<solution>{plan}</solution>", False, 1.0, meta
@@ -635,7 +643,7 @@ def test_codex_timeout_does_not_retry(tmp_path, monkeypatch):
     def timing_out_codex(prompt, model, cwd, timeout_seconds, effort=None, artifacts_dir=None, web_search=True, extra_args=None, extra_env=None, record_path=None, env_strip=None, env_defaults=None):
         calls["n"] += 1
         return "short", True, 1.0, {"last_message_empty": True, "stream_tail": "",
-                                    "stream_path": None, "last_path": None}
+                                    "stream_path": None, "last_path": None, "tool_calls": []}
 
     monkeypatch.setattr(codex_module, "run_codex_ideation", timing_out_codex)
     (solution,), _, _ = strategy._generate_solution("problem", "main")
@@ -662,7 +670,7 @@ def test_prompt_echo_candidates_are_dropped(tmp_path, monkeypatch):
         echo = prompt[100:600]
         out = f"<solution>{echo}</solution><solution>{real}</solution>"
         return out, False, 1.0, {"last_message_empty": False, "stream_tail": "",
-                                 "stream_path": None, "last_path": None}
+                                 "stream_path": None, "last_path": None, "tool_calls": []}
 
     monkeypatch.setattr(codex_module, "run_codex_ideation", echoing_codex)
     (solution,), _, _ = strategy._generate_solution("problem", "main")
@@ -803,7 +811,7 @@ def test_codex_selector_runs_web_on_and_choice_wins(tmp_path, monkeypatch):
     def prompt_aware_codex(prompt, model, cwd, timeout_seconds, effort=None,
                            artifacts_dir=None, web_search=True, extra_args=None, extra_env=None, record_path=None, env_strip=None, env_defaults=None):
         meta = {"last_message_empty": False, "stream_tail": "",
-                "stream_path": None, "last_path": None}
+                "stream_path": None, "last_path": None, "tool_calls": []}
         if "### Candidate" in prompt:
             selector_calls.append({"web_search": web_search, "model": model,
                                    "effort": effort})

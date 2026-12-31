@@ -51,12 +51,12 @@ example a missing `LEEROOPEDIA_API_KEY`.
 
 Each gate owns its own "when to call these tools" text, one prompt file per
 phase under the strategy's `prompts/gates/` directory, and a session's prompt
-carries the guidance of exactly the gates it mounted. A gate that did not
-resolve — no key, a `skip` policy, a Codex ensemble member that runs without
-MCP — is not described, so the prompt never names a tool the session does not
-have. Leeroopedia's guidance places its tools at decision points (plan before
-code, priors before fixing a value, diagnosis on the first failed run) and
-asks for `[PageID]` citations where an answer shaped the work.
+carries the guidance of exactly the gates it mounted. The members of an
+ensemble mount the same gates on either host. A gate that did not resolve —
+no key, a `skip` policy — is not described, so the prompt never names a tool
+the session does not have. Leeroopedia's guidance places its tools at decision
+points (plan before code, priors before fixing a value, diagnosis on the first
+failed run) and asks for `[PageID]` citations where an answer shaped the work.
 
 ## Failure policies
 
