@@ -40,6 +40,8 @@ scale, and say so explicitly.
 
 ## IMPORTANT: Read-Only Mode
 You are in IDEATION mode. Do NOT modify any files. Only read and research.
+Scratch files for testing an idea (scripts, features) go in a new directory of
+your own under `/tmp`.
 Your job is to propose a solution, not implement it.
 
 ## Context
