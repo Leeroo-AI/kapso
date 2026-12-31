@@ -348,6 +348,8 @@ def test_a_dirty_campaign_and_bad_env_are_refused_before_any_record(solution, ag
     # variable, or two that make the same one, would never reach a script.
     with pytest.raises(DeployError, match="option: 'allow-unaudited' does not make a variable name"):
         deploy(solution, agent, options={"allow-unaudited": "yes"})
+    with pytest.raises(DeployError, match="option: '' does not make a variable name"):
+        deploy(solution, agent, options={"": "yes"})
     with pytest.raises(DeployError, match="options: 'cash' and 'CASH' are both KAPSO_OPTION_CASH"):
         deploy(solution, agent, options={"cash": "1", "CASH": "2"})
     (solution.campaign / "predict.py").write_text("changed\n")

@@ -71,7 +71,7 @@ def check_options(options: Dict[str, str]) -> None:
     exported: Dict[str, str] = {}
     for name in options:
         variable = f"KAPSO_OPTION_{name.upper()}"
-        if not ENV_NAME.fullmatch(variable):
+        if not name or not ENV_NAME.fullmatch(variable):   # KAPSO_OPTION_ alone is a valid name too
             raise DeployError(f"option: {name!r} does not make a variable name ({variable}); use letters, digits and underscores")
         if variable in exported:
             raise DeployError(f"options: {exported[variable]!r} and {name!r} are both {variable}; pass one of them")
