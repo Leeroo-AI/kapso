@@ -105,8 +105,8 @@ Run kinds, chosen by the target's skill and written in the result:
 | Kind | Keys in `run` | `run()` |
 |---|---|---|
 | `function` | `module`, `callable` | A worker process per handle, `sys.executable -m kapso.deployment.worker`, started in the workspace with the `.env` values: it imports `<workspace>/<module>.py` once and answers one JSON line per call with `callable(inputs)`. A call whose function raises ends the worker; the traceback is the error text and the next call starts a worker again. `stop()` ends the worker, `start()` starts one, `is_healthy()` pings it; the kind has no `stop.sh`/`start.sh`/`health.sh` |
-| `http` | `url`, `path` | `POST <url><path>` with the inputs as JSON (`http.client`, no extra dependency; the URL's own path kept as the prefix); a 2xx reply's JSON is the output, any other status is the error with the body, and no reply at all (refused, reset, timed out) is the error with the exception's name and message, read off the request's future. A lifecycle script's `KAPSO_ENDPOINT=` line becomes the `url` |
-| `script` | none | `sys.executable <target>/scripts/run.py` from the workspace: the inputs as one JSON document on stdin, the output as exactly one JSON document on stdout, stderr as the error text when the exit is non-zero |
+| `http` | `url`, `path` | `POST <url><path>` with the inputs as JSON (`http.client`, no extra dependency; the URL's own path kept as the prefix); a 2xx reply's JSON is the output, a 2xx body that is not JSON and any other status are the error with the body, and no reply at all (refused, reset, timed out) is the error with the exception's name and message, read off the request's future. A lifecycle script's `KAPSO_ENDPOINT=` line becomes the `url` |
+| `script` | none | `sys.executable <target>/scripts/run.py` from the workspace: the inputs as one JSON document on stdin, the output as exactly one JSON document on stdout, stderr as the error text when the exit is non-zero; an output that is not JSON is the error with its text |
 
 Every call is bounded by `deployment.call_timeout`; a worker or script
 still running at it is killed and the call is an error naming the

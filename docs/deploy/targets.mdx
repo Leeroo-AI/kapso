@@ -123,7 +123,7 @@ none; a harness target's skill says which it takes (`paper-trading` takes
 
 | Member | What it does |
 |---|---|
-| `run(inputs)`, `software(inputs)` | One call: `{"status": "success", "output": …}` or `{"status": "error", "error": …}` (a non-2xx reply or no reply at all, a script's non-zero exit, a function that raised, a call past `call_timeout`); refused with the state while the deployment is not running |
+| `run(inputs)`, `software(inputs)` | One call: `{"status": "success", "output": …}` or `{"status": "error", "error": …}` (a non-2xx reply or no reply at all, a script's non-zero exit, a reply or a script's output that is not JSON, a function that raised, a call past `call_timeout`); refused with the state while the deployment is not running |
 | `run_batch(inputs_list)` | `run` over each, in order |
 | `proof`, `observed` | The call the session proved, `{"inputs": …, "output": …}`, the example of what `run()` takes; and what the engine's own call of it answered at the acceptance |
 | `stop()`, `start()` | The target's stop and start scripts (a function's worker ended or started); the state written to the record, so another process's handle sees it; `start()` recreates the same deployment. Each returns the lines it noted (the script's own output, `the docker target has nothing to start` for a target without the script), which `logs()` repeats |
