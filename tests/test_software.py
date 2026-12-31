@@ -46,6 +46,8 @@ if inputs.get("fail"):
     sys.exit(3)
 if inputs.get("hang"):
     time.sleep(30)
+if inputs.get("chatty"):
+    print("loading the model")
 print(json.dumps({"echo": inputs, "schedule": os.environ.get("KAPSO_OPTION_SCHEDULE"), "app": os.environ.get("KAPSO_VALUE_APP")}))
 '''
 
@@ -178,6 +180,11 @@ class _Echo(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b"boom")
             return
+        if body.get("plain"):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"ok")
+            return
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -200,6 +207,8 @@ def test_an_http_deployment_posts_the_inputs_under_the_urls_prefix_and_reports_a
     assert software.run({"a": 1}) == {"status": "success", "output": {"path": "/v1/predict", "echo": {"a": 1}}}
     failed = software.run({"fail": True})
     assert failed == {"status": "error", "error": f"500 from {echo_server}/v1//predict: boom"}
+    plain = software.run({"plain": True})
+    assert plain == {"status": "error", "error": f"200 from {echo_server}/v1//predict is not JSON (Expecting value: line 1 column 1 (char 0)): ok"}
     assert software.is_healthy() and software.endpoint == echo_server
 
 
@@ -232,6 +241,8 @@ def test_a_script_deployment_runs_the_targets_run_py_with_the_values_and_options
     )
     assert software.run({"a": 1}) == {"status": "success", "output": {"echo": {"a": 1}, "schedule": "*/5 * * * *", "app": "kapso-x"}}
     assert software.run({"fail": True}) == {"status": "error", "error": "script failed"}
+    chatty = software.run({"chatty": True})
+    assert chatty["status"] == "error" and chatty["error"].startswith("the output of run.py is not JSON (") and "loading the model" in chatty["error"]
     assert software.run({"hang": True}) == {"status": "error", "error": "run.py did not answer within 1 s, or left a process on its output; its process group was killed"}
 
 

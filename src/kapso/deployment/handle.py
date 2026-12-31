@@ -234,7 +234,7 @@ class Software:
             return {"status": "error", "error": f"POST {run['url']}{run['path']}: {type(failure).__name__}: {failure}"}
         status, body = future.result()
         if 200 <= status < 300:
-            return {"status": "success", "output": json.loads(body)}
+            return self._json_reply(body, f"{status} from {run['url']}{run['path']}")
         return {"status": "error", "error": f"{status} from {run['url']}{run['path']}: {body}"}
 
     def _post(self, base: str, path: str, inputs: Any) -> Tuple[int, str]:
@@ -261,7 +261,18 @@ class Software:
         out, err = ended
         if process.returncode != 0:
             return {"status": "error", "error": err.strip() or f"{RUN_SCRIPT} exited {process.returncode}"}
-        return {"status": "success", "output": json.loads(out)}
+        return self._json_reply(out, f"the output of {RUN_SCRIPT}")
+
+    @staticmethod
+    def _json_reply(text: str, source: str) -> Dict[str, Any]:
+        """The deployed code's reply parsed; one that is not JSON is the
+        call's error, read off its future as a failed request's is."""
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            parsed = pool.submit(json.loads, text)
+        failure = parsed.exception()
+        if failure is not None:
+            return {"status": "error", "error": f"{source} is not JSON ({failure}): {text}"}
+        return {"status": "success", "output": parsed.result()}
 
     # ------------------------------------------------------------- worker
 

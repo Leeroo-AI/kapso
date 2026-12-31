@@ -439,6 +439,28 @@ def test_a_harness_target_deploys_through_its_skill_and_runs_one_cycle_on_demand
     assert not software.is_healthy() and not (software.workspace / "deploy" / "paper.pid").exists()
 
 
+def test_a_proof_that_is_not_json_is_sent_back_and_the_resume_fixes_it(solution, agent, tmp_path):
+    """The runner prints a line after its cycle: the session hears it as
+    the finding, instead of the deploy ending with its runner left on."""
+    chatty = RUN_PAPER.replace("    sys.exit(0)", "    print('cycle done')\n    sys.exit(0)")
+
+    def act(workspace):
+        (workspace / "deploy").mkdir()
+        (workspace / "deploy" / "run_paper.py").write_text(chatty)
+        env = {**os.environ, **agent.calls[-1]["config"].agent_specific["env_overrides"]}
+        subprocess.run(["bash", f"{env['KAPSO_TARGET_DIR']}/scripts/deploy.sh"], cwd=workspace, env=env, check=True, capture_output=True)
+        (workspace / "kapso_deployment.json").write_text(json.dumps(result_of(
+            target="paper-trading", run={"kind": "script"}, proof={"inputs": {}, "output": {}}, artifacts=["deploy/run_paper.py"],
+        )))
+
+    agent.on_generate = staticmethod(act)
+    agent.on_resume = staticmethod(lambda workspace: (workspace / "deploy" / "run_paper.py").write_text(RUN_PAPER))
+    with deploy(solution, agent, harness=trading(tmp_path), target="paper-trading") as software:
+        assert [call["kind"] for call in agent.calls] == ["fresh", "resume"]
+        assert "the proof call failed: the output of run.py is not JSON" in agent.calls[1]["prompt"]
+        assert software.state == RUNNING and software.observed["bar"] == "latest"
+
+
 def test_deploy_runs_the_attempt_on_a_campaign_that_delivered_nothing_without_moving_it(tmp_path, agent):
     campaign, commit = deployable(tmp_path)
     head = git(campaign, "rev-parse", "HEAD")
