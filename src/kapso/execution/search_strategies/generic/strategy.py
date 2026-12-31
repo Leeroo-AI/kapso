@@ -1415,6 +1415,7 @@ class GenericSearch(SearchStrategy):
             env_defaults=self.env_defaults,
             lane_env=lane_env,
             clamped_timeout=self._clamped_timeout,
+            further_round_possible=self._further_round_possible,
             session_stream_path=self._session_stream_path,
             build_prompt=self._build_implementation_prompt,
             previous_errors_text="\n".join(
@@ -1754,6 +1755,18 @@ class GenericSearch(SearchStrategy):
         if self.budget_snapshot is None:
             return configured_seconds
         return self.budget_snapshot.deadline(configured_seconds, self._room())
+
+    def _further_round_possible(self) -> bool:
+        """Whether the budget could still admit a round after this one. A
+        round is admitted when the searchable remainder covers the last
+        completed round, and this round has already run for the time since
+        its snapshot: a remainder under that admits nothing later, since
+        the remainder only shrinks and the round only grows. True without a
+        time budget."""
+        room = self._room()
+        if room is None or self.budget_snapshot_monotonic is None:
+            return True
+        return room >= time.monotonic() - self.budget_snapshot_monotonic
 
     def _obligations_after(self, stage: str) -> float:
         """What must still fit after a finishing ``stage``: the evaluation

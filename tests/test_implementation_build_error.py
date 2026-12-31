@@ -30,6 +30,7 @@ def run_session(
     note_session_spend=lambda telemetry: None,
     fallback_model=None,
     build_prompt=lambda **kw: "the prompt",
+    further_round_possible=None,
 ):
     """Drive run_implementation with an agent whose one session ends as
     ``result``; a callable ``result`` is given each session's prompt."""
@@ -95,6 +96,7 @@ def run_session(
         note_session_end_facts=lambda facts: None,
         note_session_spend=note_session_spend,
         await_registered_evaluation=lambda output: None,
+        further_round_possible=further_round_possible,
     )
 
 
@@ -177,3 +179,35 @@ def test_dead_session_without_an_error_message_fails_loud(tmp_path, monkeypatch)
                 success=False, output="", metadata={"tool_calls": []}, error=None,
             ),
         )
+
+
+class RecordingWorkspace(FakeWorkspace):
+    """A workspace whose one session records the RepoMemory updates scheduled on it."""
+
+    def __init__(self, folder):
+        super().__init__(folder)
+        self.scheduled = []
+
+    def create_experiment_session(self, branch_name, parent_branch_name, llm=None):
+        session = super().create_experiment_session(branch_name, parent_branch_name, llm)
+        session.schedule_repo_memory_update = lambda **kw: self.scheduled.append(kw["solution_spec"])
+        return session
+
+
+FINISHED = SimpleNamespace(success=True, output="done", metadata={"tool_calls": []}, error=None)
+
+
+@pytest.mark.parametrize(
+    "further_round_possible, scheduled",
+    [(None, ["the plan"]), (lambda: True, ["the plan"]), (lambda: False, [])],
+)
+def test_the_repo_memory_update_is_for_a_round_that_can_still_start(
+    tmp_path, monkeypatch, further_round_possible, scheduled,
+):
+    """The update is a model session of its own, run at the session's close
+    for the experiments that branch from it: after the last round the
+    budget admits nothing branches, and the lanes' updates, one after the
+    other, would run past the budget."""
+    workspace = RecordingWorkspace(str(tmp_path))
+    run_session(tmp_path, monkeypatch, FINISHED, workspace=workspace, further_round_possible=further_round_possible)
+    assert workspace.scheduled == scheduled

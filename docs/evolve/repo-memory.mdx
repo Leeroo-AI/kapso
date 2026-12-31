@@ -133,6 +133,10 @@ RepoMemoryManager.bootstrap_baseline_model(
 
 ### Update after experiment
 
+A campaign updates the memory of an experiment's branch when its session
+closes, for the experiments that will branch from it. When the time budget
+can admit no further round, the update is skipped.
+
 ```python
 RepoMemoryManager.update_after_experiment(
     repo_root="/path/to/repo",
