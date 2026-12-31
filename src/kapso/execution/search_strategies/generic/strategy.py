@@ -1278,14 +1278,16 @@ class GenericSearch(SearchStrategy):
         repo_memory_brief: str,
         allowed_tools: Sequence[str] = (),
         domain_guidance: str = "",
+        session_limit_seconds: Optional[float] = None,
     ) -> str:
         """Build the ideation prompt for Claude Code; ``allowed_tools`` is
         the session's whitelist, which decides whose gate guidance the
-        prompt carries."""
+        prompt carries. ``session_limit_seconds`` is the member's own
+        deadline, shown in the budget block."""
         return build_ideation_prompt(
             problem,
             repo_memory_brief,
-            budget_status=self._render_budget_status(),
+            budget_status=self._render_budget_status(session_limit_seconds),
             shared_artifacts_brief=self.shared_artifacts_brief,
             inbox_ideation=self._render_inbox_ideation(),
             knowledge_tools=knowledge_tools_block("ideation", allowed_tools),
@@ -1492,7 +1494,7 @@ class GenericSearch(SearchStrategy):
                 repo_memory_detail_access_instructions
             ),
             previous_errors=previous_errors,
-            budget_status=self._render_budget_status(),
+            budget_status=self._render_budget_status(implementation=True),
             evaluation_instructions=self._evaluation_instructions(),
             shared_artifacts_brief=self.shared_artifacts_brief,
             lane_brief=lane_brief,
@@ -1795,10 +1797,17 @@ class GenericSearch(SearchStrategy):
         if self.finishing_cut is None:
             self.finishing_cut = reason
 
-    def _render_budget_status(self) -> str:
-        """Deterministic budget block for prompts. Advisory only — never a
-        protection mechanism; enforcement is the deadline clamp and the
-        orchestrator's gates."""
+    def _render_budget_status(
+        self, session_limit_seconds: Optional[float] = None, *, implementation: bool = False,
+    ) -> str:
+        """Deterministic budget block for prompts, as of the moment it is
+        rendered: the snapshot is frozen at the round's start, and a session
+        that starts late in the round would plan to a horizon that has
+        already passed. `session_limit_seconds` is the deadline the session
+        is launched with, when the caller knows it; `implementation` asks
+        for an implementation session's, the clamp its launch takes a moment
+        later. Advisory only — never a protection mechanism; enforcement is
+        the deadline clamp and the orchestrator's gates."""
         snapshot = self.budget_snapshot
         if snapshot is None:
             return (
@@ -1816,18 +1825,43 @@ class GenericSearch(SearchStrategy):
             return f"{position} No time or cost budget is set."
         parts = [position]
         if snapshot.time_budget_seconds is not None:
+            since_round_start = (
+                time.monotonic() - self.budget_snapshot_monotonic
+                if self.budget_snapshot_monotonic is not None
+                else 0.0
+            )
             parts.append(
-                f"Elapsed {snapshot.elapsed_seconds / 60:.0f} of "
+                f"Elapsed {(snapshot.elapsed_seconds + since_round_start) / 60:.0f} of "
                 f"{snapshot.time_budget_seconds / 60:.0f} budgeted minutes."
             )
+            searchable = max(self._room(), 0.0)
             if snapshot.finalization_reserve_seconds > 0:
-                searchable = max(snapshot.remaining_after_reserve, 0.0)
                 parts.append(
                     "Finalization reserve escrowed: "
                     f"{snapshot.finalization_reserve_seconds / 60:.0f} "
                     "minutes; searchable time remaining: "
                     f"{searchable / 60:.0f} minutes."
                 )
+            if implementation:
+                session_limit_seconds = self._clamped_timeout(self.implementation_role.timeout)
+            if session_limit_seconds is not None:
+                parts.append(
+                    f"This session is stopped after {session_limit_seconds / 60:.0f} minutes."
+                )
+            # A round is admitted when the searchable remainder covers the
+            # round before it. A round that ends T from now has run for
+            # since_round_start + T and leaves searchable - T: the next one
+            # starts only while T <= (searchable - since_round_start) / 2.
+            window = (searchable - since_round_start) / 2
+            if window > 0:
+                parts.append(
+                    f"This round began {since_round_start / 60:.0f} minutes ago. A further "
+                    "round starts only if this round, with the closing steps that follow "
+                    f"its sessions, ends within about {window / 60:.0f} minutes from now; "
+                    "otherwise it is the last."
+                )
+            else:
+                parts.append("No further round can start after this one: it is the last.")
         if snapshot.cost_budget_usd is not None:
             parts.append(
                 f"Spent ${snapshot.cost_usd:.2f} of "

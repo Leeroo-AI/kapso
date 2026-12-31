@@ -120,7 +120,7 @@ def test_the_strategy_reads_the_staged_intro_lazily_and_fails_loud_when_it_is_mi
     with _patched_super_init(str(tmp_path)):
         strategy = GenericSearch(SimpleNamespace(params=params, hosts=packaged_hosts()), str(tmp_path))
     strategy.shared_artifacts_brief = ""
-    strategy._render_budget_status = lambda: "b"
+    strategy._render_budget_status = lambda *args, **kwargs: "b"
     strategy._render_inbox_ideation = lambda: ""
     with pytest.raises(FileNotFoundError):
         strategy._build_ideation_prompt("p", "m")

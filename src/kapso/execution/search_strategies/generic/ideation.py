@@ -334,11 +334,13 @@ def generate_solution_ensemble(
             member_allowed_tools = [t for t in ideation_allowed_tools if t != "WebSearch"] + staged.allowed_tools
         else:
             member_allowed_tools = list(ideation_allowed_tools) + staged.allowed_tools
+        deadline = bounded(member_deadline, member.timeout)
         prompt = build_prompt(
             problem=problem,
             repo_memory_brief=repo_memory_brief,
             allowed_tools=member_allowed_tools,
             domain_guidance=staged.guidance,
+            session_limit_seconds=deadline,
         )
         if addendum_template is not None:
             prompt += "\n\n" + render_prompt(
@@ -349,7 +351,6 @@ def generate_solution_ensemble(
                 },
             )
         label = member.label
-        deadline = bounded(member_deadline, member.timeout)
         print(f"[GenericSearch] Ideation member starting: {label}")
         # Every member persists its transcript here, not just codex: the
         # claude-driven members used to stream to the console only, so
