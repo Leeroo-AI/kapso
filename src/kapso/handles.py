@@ -796,12 +796,12 @@ class Solution:
 
     def diff(self) -> str:
         """The candidate's code against the seed, as `git diff`; empty when
-        no candidate succeeded."""
+        no candidate succeeded. A byte that is not UTF-8 reads as `�`."""
         if self.commit is None:
             return ""
         return subprocess.run(
             ["git", "-C", str(self.campaign), "diff", f"{self.base_commit}..{self.commit}"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, encoding="utf-8", errors="replace",
         ).stdout
 
     def explain(self) -> str:
