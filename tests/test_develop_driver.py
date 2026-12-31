@@ -101,6 +101,7 @@ def develop_config(tmp_path):
                 "run_root": str(tmp_path / "develop"),
                 "versions_ledger": str(tmp_path / "versions.yaml"),
             },
+            "ab": {"required": False},
         }
     }
 
@@ -151,11 +152,29 @@ def test_development_regime_end_to_end(tmp_path):
         Path(config["learning"]["develop"]["versions_ledger"]).read_text()
     )
     assert ledger["incumbent"] == "crew_v1"
-    assert ledger["versions"][0]["decision"] == "accept"
+    row = ledger["versions"][0]
+    assert row["decision"] == "accept" and row["previous"] is None
+    assert row["ab"] == "not-run"   # said, never implied
 
     # learner versions are immutable — a re-run must refuse
     with pytest.raises(FileExistsError, match="immutable"):
         driver.run(SPLIT, "crew_v1")
+
+
+def test_a_required_ab_check_leaves_an_accepted_version_waiting(tmp_path, capsys):
+    # Regression: nothing read `learning.ab.required`, so an accepted
+    # version was promoted whatever it said.
+    config = develop_config(tmp_path)
+    config["learning"]["ab"]["required"] = True
+    store = TrajectoryStore.from_config(config)
+    seed_mined_trajectory(store, tmp_path / "a", LEARN_ID)
+    seed_mined_trajectory(store, tmp_path / "b", HELD_OUT_ID)
+
+    DevelopmentDriver(store, config, agent_factory=CompositeFactory()).run(SPLIT, "crew_v1")
+
+    ledger = yaml.safe_load(Path(config["learning"]["develop"]["versions_ledger"]).read_text())
+    assert ledger["versions"][0]["decision"] == "accept" and ledger["incumbent"] is None
+    assert "kapso learn dev ab --learner-version crew_v1" in capsys.readouterr().out
 
 
 def test_chronological_batching():

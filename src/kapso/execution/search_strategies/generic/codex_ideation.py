@@ -1,10 +1,11 @@
 """Codex CLI ideation runner for the generic strategy's ensemble ideation.
 
-Deliberately NOT a full CodingAgent adapter: ideation is a read-only,
-text-out task, so this shells out one non-interactive `codex exec` in the
-materialized parent worktree with a read-only sandbox. Codex brings its own
-read tools and web search (--search); MCP parity with the Claude members is
-not needed.
+Deliberately NOT a full CodingAgent adapter: ideation is a text-out task,
+so this shells out one non-interactive `codex exec` in the materialized
+parent worktree. Its `workspace-write` sandbox writes that temporary
+worktree and `/tmp`, for the scratch files an idea is tested with, and
+nothing else. Codex brings its own read tools and web search (--search);
+the caller mounts the gates of a session that has any.
 
 Env hygiene: the subprocess never sees OPENAI_API_KEY. On PostTrainBench
 judge-scored tasks the harness exposes that key strictly for evaluate.py;
@@ -27,6 +28,7 @@ import tempfile
 import time
 from datetime import datetime
 
+from kapso.execution.coding_agents.adapters.codex_agent import mcp_tool_calls
 from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.session_record import record_run, start_run
 from kapso.execution.coding_agents.transcripts import CODEX_EVENT_HEAD, CODEX_HOST, events, stream_lines
@@ -78,17 +80,17 @@ def run_codex_ideation(
     env_strip: list[str] | None = None,
     env_defaults: dict[str, str] | None = None,
 ) -> tuple[str, bool, float, dict]:
-    """Run one read-only `codex exec --json` ideation call, recorded in
-    the session's record when it keeps one (`record_path`; the stream it
-    digests is the artifacts' stream file).
+    """Run one `codex exec --json` ideation call, recorded in the session's
+    record when it keeps one (`record_path`; the stream it digests is the
+    artifacts' stream file).
 
     Returns (output_text, timed_out, duration_seconds, meta) where meta is
     {"last_message_empty": bool, "stream_tail": str, "stream_path": str|None,
-    "last_path": str|None, "usage_limit": UsageLimit|None}.
-    Output prefers the clean final message; a killed
-    or aborted turn falls back to the agent's messages in the event stream
-    (which may echo the submitted prompt — callers must filter echo
-    artifacts).
+    "last_path": str|None, "tool_calls": the stream's MCP tool calls,
+    "usage_limit": UsageLimit|None}.
+    Output prefers the clean final message; a killed or aborted turn falls
+    back to the agent's messages in the event stream (which may echo the
+    submitted prompt — callers must filter echo artifacts).
     """
     if not shutil.which("codex"):
         raise RuntimeError(
@@ -168,7 +170,7 @@ def _run_codex_turn(
         "exec",
         "--json",
         "--sandbox",
-        "read-only",
+        "workspace-write",
         "--skip-git-repo-check",
         "--output-last-message",
         last_path,
@@ -179,8 +181,8 @@ def _run_codex_turn(
         cmd.extend(["-c", f'model_reasoning_effort="{effort}"'])
     if not web_search:
         cmd.extend(["-c", 'web_search="disabled"'])
-    # A harness's servers, agent roles and hook trust for this session
-    # (kapso.harness.staging.StagedHarness.codex_exec_args).
+    # The session's gates (mcp_config_overrides), and a harness's servers, agent
+    # roles and hook trust (kapso.harness.staging.StagedHarness.codex_exec_args).
     cmd.extend(extra_args or [])
     # Prompt via stdin, never argv (same self-pkill hazard as the Claude
     # adapter: argv-borne prompt text makes kill patterns match ancestors).
@@ -262,5 +264,6 @@ def _run_codex_turn(
         "stream_tail": stream[-STREAM_TAIL_CHARS:],
         "stream_path": out_path if persist else None,
         "last_path": last_path if persist else None,
+        "tool_calls": mcp_tool_calls(stream),
     }
     return output, timed_out, time.monotonic() - started, meta

@@ -38,7 +38,7 @@ def test_the_plain_form_is_the_campaign_and_the_tools_sit_under_dev():
     assert learn_cli.normalize_argv(["build", "./campaign"]) == ["build", "./campaign"]
     forms, dev = _dev_subparsers()
     assert forms == ["campaign", "dev"]
-    assert set(dev) == {"import", "mine", "grade", "update", "develop", "codify", "ingest", "gauntlet", "behave"}
+    assert set(dev) == {"import", "mine", "grade", "update", "develop", "codify", "ingest", "gauntlet", "behave", "ab"}
     assert dev["import"] == {"subset", "archive", "id", "config", "no_upload"}
     assert dev["grade"] == {"bank", "bank_head", "split", "learner_version", "trajectory", "config"}
 

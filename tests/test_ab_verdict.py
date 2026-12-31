@@ -1,67 +1,55 @@
-# A/B verdict math tests (P6.4, GS§2.5): paired deltas oriented by metric
-# direction, the thin-task guard KPI, and the gate semantics — not-run is
-# never passed, required + within-noise blocks, noise is never rounded to a
-# win (Rule 9: each is a promotion-integrity regression).
+# The A/B check's arithmetic (grader-scoring §2.5): what counts as a win.
+# Each test is a way a promotion could be wrong: noise called a win, one
+# task's units outweighing the rest, a dead build dropped from the count.
+
+import pytest
 
 from kapso.learning.ab import ab_verdict
 
-AB_REQUIRED = {"required": True, "pairs": 5}
-AB_WAIVED = {"required": False, "pairs": 5}
+RULE = {"pairs": 6, "false_win_rate": 0.02}
 
 
-def pair(task, candidate, incumbent, maximize=True, thin=False):
-    return {"task": task, "candidate": candidate, "incumbent": incumbent,
-            "maximize": maximize, "thin": thin}
+def pair(candidate, incumbent, maximize=True):
+    return {"candidate": candidate, "incumbent": incumbent, "maximize": maximize}
 
 
-def test_not_run_is_recorded_never_passed():
-    waived = ab_verdict([], AB_WAIVED)
-    assert waived["verdict"] == "not-run" and not waived["blocking"]
-    required = ab_verdict([], AB_REQUIRED)
-    assert required["verdict"] == "not-run" and required["blocking"]
+def gains(*differences):
+    return [pair(0.7 + difference, 0.7) for difference in differences]
 
 
-def test_clear_win_and_metric_orientation():
-    result = ab_verdict([
-        pair("t1", 0.72, 0.70),
-        pair("t2", 0.71, 0.695),
-        # minimize-metric task: lower candidate value is a positive delta
-        pair("t3", 0.30, 0.32, maximize=False),
-        pair("t4", 0.68, 0.665),
-    ], AB_REQUIRED)
-    assert result["verdict"] == "win" and not result["blocking"]
-    assert all(row["delta"] > 0 for row in result["deltas"])
-    assert result["mean"] > result["se"] > 0
+def test_six_tasks_win_only_when_all_six_improve():
+    assert ab_verdict(gains(.02, .01, .03, .02, .01, .005), RULE)["verdict"] == "win"
+    assert ab_verdict(gains(.02, .01, .03, .02, .01, -.001), RULE)["verdict"] == "within-noise"
+    assert ab_verdict(gains(-.02, -.01, -.03, -.02, -.01, -.005), RULE)["verdict"] == "regression"
+    assert ab_verdict(gains(0, 0, 0, 0, 0, 0), RULE)["verdict"] == "within-noise"
 
 
-def test_within_noise_blocks_when_required_and_not_when_waived():
-    pairs = [
-        pair("t1", 0.700, 0.701),
-        pair("t2", 0.702, 0.700),
-        pair("t3", 0.699, 0.700),
-        pair("t4", 0.701, 0.699),
-    ]
-    required = ab_verdict(pairs, AB_REQUIRED)
-    assert required["verdict"] == "within-noise" and required["blocking"]
-    waived = ab_verdict(pairs, AB_WAIVED)
-    assert waived["verdict"] == "within-noise" and not waived["blocking"]
+def test_eight_tasks_leave_room_for_one_small_loss():
+    seven = (.02, .01, .03, .02, .01, .015, .025)
+    assert ab_verdict(gains(*seven, -.001), RULE)["verdict"] == "win"
+    assert ab_verdict(gains(*seven, -.03), RULE)["verdict"] == "within-noise"
 
 
-def test_thin_task_regression_trips_the_guard():
-    # The mean is a healthy win, but a thin task regressed beyond noise —
-    # "never worse where irrelevant" dominates the average.
-    result = ab_verdict([
-        pair("t1", 0.75, 0.70),
-        pair("t2", 0.74, 0.70),
-        pair("t3", 0.60, 0.70, thin=True),
-        pair("t4", 0.73, 0.70),
-    ], AB_WAIVED)
-    assert result["verdict"] == "regression"
-    assert result["guard"]["regressions"] == ["t3"]
-    assert result["guard"]["thin_pairs"] == 1
+def test_tasks_in_different_units_weigh_alike():
+    # An error metric in the tens and five rates: as raw differences the
+    # 0.4 would drown the 0.02s; as shares all six are gains.
+    rates = [pair(.72, .70), pair(.83, .81), pair(.66, .64), pair(.91, .89), pair(.56, .54)]
+    judged = ab_verdict([*rates, pair(13.8, 14.2, maximize=False)], RULE)
+    assert judged["verdict"] == "win"
+    assert all(0 < difference < 0.04 for difference in judged["differences"])
 
 
-def test_single_pair_never_certifies_a_win():
-    result = ab_verdict([pair("t1", 0.75, 0.70)], AB_REQUIRED)
-    assert result["verdict"] == "within-noise" and result["blocking"]
-    assert result["se"] is None
+def test_a_build_that_delivered_nothing_is_a_loss_never_dropped():
+    pairs = gains(.02, .01, .03, .02, .01, .005)
+    pairs[2]["candidate"] = None
+    judged = ab_verdict(pairs, RULE)
+    assert judged["verdict"] == "within-noise" and judged["differences"][2] == -1.0
+    pairs[2]["incumbent"] = None
+    assert ab_verdict(pairs, RULE)["differences"][2] == 0.0
+
+
+def test_too_few_tasks_are_refused_not_judged():
+    with pytest.raises(ValueError, match="asks for at least 6"):
+        ab_verdict(gains(.02, .01), RULE)
+    with pytest.raises(ValueError, match="can never show a win"):
+        ab_verdict(gains(.02, .01, .03, .02, .01), {**RULE, "pairs": 5})

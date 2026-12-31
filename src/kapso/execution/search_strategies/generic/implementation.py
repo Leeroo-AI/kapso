@@ -115,6 +115,7 @@ def run_implementation(
     inbox_settings: Optional[Dict[str, Any]] = None,
     continuation: Optional[Continuation] = None,
     defer_evaluation: bool = False,
+    further_round_possible: Optional[Callable[[], bool]] = None,
 ) -> Tuple[str, Dict[str, float], Optional[str], Optional[SuspendedSession], Optional[str]]:
     """
     Implementation using Claude Code with MCP gates (code, research).
@@ -445,12 +446,23 @@ def run_implementation(
         sections_consulted = []
     run_result_payload["repo_memory_sections_consulted"] = sections_consulted
     
-    # Schedule RepoMemory update for session close
+    # Schedule RepoMemory update for session close — unless the budget can
+    # admit no further round. The update is for the experiments that branch
+    # from this one, and it is a model session of its own with no deadline:
+    # after the last round nothing branches, and the updates of its lanes,
+    # which close one after the other, would run past the budget.
     if suspended is None:
-        session.schedule_repo_memory_update(
-            solution_spec=solution,
-            run_result=run_result_payload,
-        )
+        if further_round_possible is None or further_round_possible():
+            session.schedule_repo_memory_update(
+                solution_spec=solution,
+                run_result=run_result_payload,
+            )
+        else:
+            print(
+                f"[GenericSearch] RepoMemory update skipped for {branch_name}: "
+                "the budget admits no further round",
+                flush=True,
+            )
     
     # 8. Registered-evaluation teardown guard: wait for a live grader
     # and stash any durable-archive recovery BEFORE finalize's rmtree.

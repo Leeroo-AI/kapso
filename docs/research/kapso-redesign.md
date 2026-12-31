@@ -63,13 +63,12 @@ Four parts, in the order a run meets them:
    lesson is induced or deduced from the traces of experimentation runs,
    carries a credence score, boundary conditions on where it applies and
    the evidence behind it, and after every run `learn()` updates those
-   from the lesson's effect on the final outcome. Changes to the bank are
-   experiments too: every updated lesson is A/B tested by running the
-   same build with and without it, so an improvement is measured, not
-   guessed. The bank is built on git, so you can share your experience
-   with others (`kapso experience share`), list the banks available to
-   you (`kapso experience list`) and update them (`kapso experience
-   update`).
+   from the lesson's effect on the final outcome. A lesson can be tested
+   the same way: an optional A/B check, off by default, builds the same
+   tasks with and without it and compares the validation scores. The bank
+   is built on git, so you can share your experience with others
+   (`kapso experience share`), list the banks available to you (`kapso
+   experience list`) and update them (`kapso experience update`).
 3. **Deployment.** `deploy()` runs a shorter experimentation of the same
    kind to adapt the best solution to the target stack (Docker, Modal,
    BentoCloud, LangGraph Platform, or a target a harness adds): a session
@@ -96,9 +95,9 @@ Smart experimentation · Learning · Deployment · Domain adaptation
 - Every number travels with who ran it, on what evaluator, and when.
 - Learning is told as the launch post tells it (2026-11-09): everything in
   the bank comes from experiments, the lessons carry a credence score and
-  a boundary, and every change to the bank is A/B tested, so an
-  improvement is measured, not guessed; a number for the gain travels with
-  the A/B that measured it.
+  a boundary; a number for the gain travels with the A/B that measured
+  it. The A/B check is told as an option, off by default, never as
+  something every change goes through (2026-12-29).
 - The engineer stays in charge: their goal, their evaluation when they have
   one, their merge.
 

@@ -91,7 +91,11 @@ The other lines `stop.sh` and `start.sh` print are noted in the record's
 `engine.log` and printed by the verb, so a stop that leaves something
 behind on a platform says so there. Every lifecycle script is bounded by
 `deployment.script_timeout`, `run.py` by `call_timeout`; one still
-running at it is killed with the processes it started.
+running at it is killed with the processes it started. A process a script
+leaves in the background counts as the script still running while it holds
+the script's stdout or stderr, and in a process group of its own (`setsid`,
+`set -m`, `timeout`) it is out of the kill's reach and is waited for. Send
+both to a file, as `paper-trading` does (`>> "$LOG_FILE" 2>&1 &`).
 
 `run.py` reads the call's inputs as one JSON document on stdin and writes
 exactly one JSON document on stdout; stderr is the error text when it

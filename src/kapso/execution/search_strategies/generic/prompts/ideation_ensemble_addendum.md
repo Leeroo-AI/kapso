@@ -11,16 +11,17 @@ you find something clearly superior. Before designing candidates, a few
 searches into how similar problems were won pay for themselves: if the
 problem context names a knowledge bank, that is your FIRST search priority
 (start from its INDEX.md and follow it as the problem context directs); the
-open web is second — any source is fine. Read the winners through your lens
-and carry across what did the work.
+open web is second — any source the task's rules allow is fine. Read the
+winners through your lens and carry across what did the work.
 
 Produce exactly {{candidate_count}} candidate solutions. Each candidate must:
 - be fully self-contained (no references to your other candidate or to
   "the parent" without restating what is kept),
 - state concrete, codable steps and a runtime expectation,
 - when it builds on a published method, pretrained model, or external
-  dataset, name the concrete public artifact it starts from (repository,
-  package, model card, dataset) — use web search to find one; a located,
+  dataset (each only where the task's rules allow it), name the concrete
+  public artifact it starts from (repository, package, model card,
+  dataset) — use web search to find one; a located,
   working implementation turns a paper-scale build into a clone-and-adapt
   job and raises the candidate's credible ceiling per hour. Reimplement
   from scratch only when nothing usable exists,
@@ -35,8 +36,9 @@ Produce exactly {{candidate_count}} candidate solutions. Each candidate must:
   solution start tag, close it with the solution end tag.
 
 Return economics — read before writing candidates. The campaign is scored
-ONLY by how close the final result lands to the GOAL's target bar. A safe
-candidate whose realistic ceiling is near the current champion has ZERO
+ONLY by how close the final result lands to the GOAL's target bar (where the
+goal states no bar, the bar is the best score the budget can reach: never
+look one up). A safe candidate whose realistic ceiling is near the current champion has ZERO
 reward while the champion is far from the bar — and negative net value,
 because it burns an iteration. Reproducing or lightly polishing a stable
 baseline is a loss, not a result.

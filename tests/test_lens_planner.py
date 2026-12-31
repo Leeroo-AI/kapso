@@ -1,7 +1,7 @@
 """Contract tests for task-aware ideation lens planning.
 
-What must hold: the planner block validates strictly (claude_code only — it
-needs native web tools), static member lenses are forbidden while the planner
+What must hold: the planner block validates strictly on either host, static
+member lenses are forbidden while the planner
 owns them, planner output parses fail-loud at iteration 1, and — since the
 per-iteration redesign — every later iteration runs a keep-or-revise session
 against the campaign evidence: revise overwrites the plan, keep bumps its
@@ -62,8 +62,7 @@ REVISE_OUTPUT = (
 def test_planner_block_validation():
     assert planner_role(None) is None
     assert planner_role().model == "claude-fable-5" and planner_role().name == "lens_planner"
-    with pytest.raises(ValueError, match="Claude Code host"):
-        validate_lens_planner(planner_role({"cli": "codex", "model": "m"}), member_roles())
+    validate_lens_planner(planner_role({"cli": "codex", "model": "m"}), member_roles())
     with pytest.raises(ValueError, match="unknown key web"):
         planner_role({**PLANNER, "web": True})
     with pytest.raises(ValueError, match="model must be a non-empty string"):

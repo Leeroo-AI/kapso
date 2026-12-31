@@ -100,9 +100,10 @@ cost policy is ineligible as a parent.
 
 The root experiment workspace may be checked out on a different branch from
 the selected parent. Before ideation, Kapso creates a temporary detached Git
-worktree at the selected ref. The Claude Code agent's read-only workspace and
-the RepoMemory MCP root both point to that worktree, while experiment history
-continues to use its absolute campaign path.
+worktree at the selected ref. The ideation session's workspace and the
+RepoMemory MCP root both point to that worktree, while experiment history
+continues to use its absolute campaign path. A session that tests an idea keeps
+its scratch files under `/tmp`.
 
 The temporary worktree is removed after ideation, including when the agent
 fails. The root workspace checkout is not changed, and any unknown selected ref

@@ -192,7 +192,7 @@ kapso learn ./campaign --detach            # hours of crews; follow with kapso w
 
 ### kapso learn dev
 
-The learning system's own tools, the development regime: nine subcommands cover importing archived campaigns, mining them, grading a bank, and folding results back in. Every one takes `--config` to point at a config other than the packaged `config.yaml`.
+The learning system's own tools, the development regime: ten subcommands cover importing archived campaigns, mining them, grading a bank, folding results back in, and checking whether a bank helps. Every one takes `--config` to point at a config other than the packaged `config.yaml`.
 
 | Subcommand | What it does |
 |------------|--------------|
@@ -205,6 +205,7 @@ The learning system's own tools, the development regime: nine subcommands cover 
 | `ingest` | Operating-regime chain for one campaign: mine, exam, lesson |
 | `gauntlet` | Run the duplicate and stability traps against a completed development run |
 | `behave` | Run behavior scenarios as semantic production tests |
+| `ab` | Build the same tasks with two banks and compare the validation scores |
 
 ### kapso learn dev import
 
@@ -310,6 +311,23 @@ kapso learn dev gauntlet --learner-version v3
 ```bash
 kapso learn dev behave --all
 ```
+
+### kapso learn dev ab
+
+Builds the same tasks twice, once served each of two banks, and compares the validation scores. Exactly one of `--learner-version` and `--lesson` says which banks. See [Does a new bank help?](/docs/learn/development-mode#does-a-new-bank-help)
+
+| Flag | What it does | Required |
+|------|--------------|----------|
+| `--tasks` | Tasks YAML: a list of `{name, command}`, each command with `{bank}` and `{campaign}` in it | **yes** |
+| `--learner-version` | An accepted learner version: its bank against the one before it | one of the two |
+| `--lesson` | One lesson of your bank, by its `lr_` tag: the bank with it against the bank just before it | one of the two |
+
+```bash
+kapso learn dev ab --learner-version v3 --tasks tasks.yaml
+kapso learn dev ab --lesson lr_20261229T101500 --tasks tasks.yaml
+```
+
+The verdict lands in `learning/ab/<name>/verdict.yaml`. Running the command again continues a check that stopped.
 
 ## kapso deploy
 

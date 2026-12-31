@@ -1,93 +1,62 @@
-# A/B arm verdict math — rung 4's causal instrument (grader-scoring §2.5).
+# The A/B check's arithmetic (grader-scoring §2.5); ab_run.py runs the builds.
 #
-# The frame's half: paired per-task deltas ± SE, the guard KPI (no
-# regression where the candidate bank is thin — "never worse where
-# irrelevant", measured), and the promotion gate semantics: with
-# `required: false` a not-run A/B is recorded as not-run, never as passed;
-# when required, a within-noise result BLOCKS (noise is never rounded to a
-# win). Arm execution is ordinary build runs differing only in the served
-# bank ref — launching them is an operator go/no-go at the time; this module
-# judges their results.
+# One number per task: how much better the build served the candidate bank
+# scored than the build served the incumbent, as a share of the larger
+# score, so tasks measured in different units weigh alike. Then one
+# question: were the two banks equal, swapping them inside a pair would
+# change nothing, so how many of the possible swaps do at least as well as
+# what was seen? Few enough is a win; noise is never rounded to one.
 
-import math
-from typing import Any, Dict, List
-
-AB_VERDICTS = ("not-run", "win", "within-noise", "regression")
+from itertools import product
+from typing import Any, Dict, List, Optional
 
 
-def ab_verdict(
-    pairs: List[Dict[str, Any]], ab_config: Dict[str, Any]
-) -> Dict[str, Any]:
-    """Judge a completed set of same-task arm pairs.
+def relative_difference(candidate: Optional[float], incumbent: Optional[float], maximize: bool) -> float:
+    """The candidate's gain as a share of the larger score, positive when
+    it did better. A build that delivered nothing (None) lost all of it."""
+    if candidate is None or incumbent is None:
+        return float(candidate is not None) - float(incumbent is not None)
+    larger = max(abs(candidate), abs(incumbent))
+    if larger == 0:
+        return 0.0
+    difference = (candidate - incumbent) / larger
+    return difference if maximize else -difference
 
-    Each pair: {task, candidate, incumbent, maximize, thin} — the two arms'
-    primary-metric results, the metric direction, and whether the candidate
-    bank was thin for the task (from the brief's gap analysis). An empty
-    list is the not-run record. Deltas are oriented so positive always means
-    the candidate arm did better."""
-    required = ab_config["required"]
-    expected_pairs = ab_config["pairs"]
-    if not pairs:
-        return {
-            "verdict": "not-run",
-            "blocking": bool(required),
-            "n": 0,
-            "expected_pairs": expected_pairs,
-            "deltas": [],
-            "mean": None,
-            "se": None,
-            "guard": {"thin_pairs": 0, "regressions": []},
-        }
 
-    deltas = []
-    for pair in pairs:
-        delta = float(pair["candidate"]) - float(pair["incumbent"])
-        if not pair["maximize"]:
-            delta = -delta
-        deltas.append({"task": pair["task"], "delta": delta,
-                       "thin": bool(pair["thin"])})
-
-    values = [row["delta"] for row in deltas]
-    mean = sum(values) / len(values)
-    se = (
-        math.sqrt(
-            sum((v - mean) ** 2 for v in values) / (len(values) - 1)
-            / len(values)
-        )
-        if len(values) > 1 else None
-    )
-
-    # Guard KPI: on thin tasks the candidate must not be worse beyond noise
-    # (a thin brief should be inert, never harmful). With no SE (one pair),
-    # any thin regression trips the guard — conservative.
-    noise = se if se is not None else 0.0
-    guard_regressions = [
-        row["task"] for row in deltas
-        if row["thin"] and row["delta"] < -noise
+def chance_of(differences: List[float]) -> float:
+    """The share of the ways to swap the two banks inside the pairs whose
+    total is at least the one seen: how often equal banks look this good."""
+    seen = sum(differences) - 1e-12
+    totals = [
+        sum(sign * difference for sign, difference in zip(signs, differences))
+        for signs in product((1, -1), repeat=len(differences))
     ]
+    return sum(total >= seen for total in totals) / len(totals)
 
-    if guard_regressions or (se is not None and mean < -se):
-        verdict = "regression"
-    elif se is not None and mean > se:
+
+def require_enough_pairs(count: int, rule: Dict[str, Any]) -> None:
+    """Refused before any build starts: fewer tasks than the rule asks, or
+    so few that not even a clean sweep could count as a win."""
+    if count < rule["pairs"]:
+        raise ValueError(f"{count} task(s) listed; learning.ab.pairs asks for at least {rule['pairs']}")
+    if 0.5 ** count > rule["false_win_rate"]:
+        raise ValueError(
+            f"{count} task(s) can never show a win at learning.ab.false_win_rate {rule['false_win_rate']}: "
+            f"equal banks sweep them {0.5 ** count:.1%} of the time"
+        )
+
+
+def ab_verdict(pairs: List[Dict[str, Any]], rule: Dict[str, Any]) -> Dict[str, Any]:
+    """Judge a finished set of pairs, each {candidate, incumbent, maximize}:
+    the two validation scores and their direction. `rule` is the config's
+    `pairs` and `false_win_rate`."""
+    require_enough_pairs(len(pairs), rule)
+    differences = [relative_difference(pair["candidate"], pair["incumbent"], pair["maximize"]) for pair in pairs]
+    chance = chance_of(differences)
+    if chance <= rule["false_win_rate"]:
         verdict = "win"
-    elif se is None and mean > 0 and not guard_regressions:
-        # A single pair can only suggest; it never certifies a win.
-        verdict = "within-noise"
+    elif chance_of([-difference for difference in differences]) <= rule["false_win_rate"]:
+        verdict = "regression"
     else:
         verdict = "within-noise"
-
-    return {
-        "verdict": verdict,
-        # Promotion gate: required + anything short of a win blocks; the
-        # waived path never blocks but records exactly what happened.
-        "blocking": bool(required) and verdict != "win",
-        "n": len(deltas),
-        "expected_pairs": expected_pairs,
-        "deltas": deltas,
-        "mean": round(mean, 6),
-        "se": round(se, 6) if se is not None else None,
-        "guard": {
-            "thin_pairs": sum(1 for row in deltas if row["thin"]),
-            "regressions": guard_regressions,
-        },
-    }
+    return {"verdict": verdict, "chance": chance, "differences": differences}

@@ -17,6 +17,7 @@ from kapso.cli.common import _detach, _without_detach_flags, learning_handoff
 from kapso.kapso import DEFAULT_CONFIG_PATH, Kapso
 from kapso.core.config import load_config
 from kapso.execution.inbox import beside
+from kapso.learning.ab_run import ABRunner
 from kapso.learning.corpus_import import import_archive, import_subset
 from kapso.learning.behavior import BehaviorRunner
 from kapso.learning.codify_run import CodifyRunDriver
@@ -245,6 +246,37 @@ def _dev(args, config) -> None:
             print(f"Behavior suite: {rollup['verdict']}")
             for row in rollup["scenarios"]:
                 print(f"  {row['scenario']}: {row['verdict']}")
+    elif args.dev_command == "ab":
+        runner = ABRunner(config)
+        if bool(args.learner_version) == bool(args.lesson):
+            print("Error: exactly one of --learner-version or --lesson is required", file=sys.stderr)
+            sys.exit(1)
+        verdict_path = (
+            runner.check_version(args.learner_version, args.tasks) if args.learner_version
+            else runner.check_lesson(args.lesson, args.tasks)
+        )
+        print(render_ab_verdict(yaml.safe_load(verdict_path.read_text())))
+        print(f"Recorded: {verdict_path}")
+
+
+def render_ab_verdict(record) -> str:
+    """The verdict as the person reads it: per task both scores, the gain
+    and how many lessons the build served the new bank opened."""
+    lines = [
+        f"  {pair['task']}: new {_build_score(pair['candidate'])}, old {_build_score(pair['incumbent'])} "
+        f"({pair['difference']:+.2%}); lessons opened: {len(pair['candidate']['lessons_opened'])}"
+        for pair in record["pairs"]
+    ]
+    lines.append(
+        f"Verdict: {record['verdict']}. Two equal banks would look this good {record['chance']:.1%} of the time; "
+        f"a win needs {record['rule']['false_win_rate']:.0%} or less."
+    )
+    return "\n".join(lines)
+
+
+def _build_score(build) -> str:
+    score = "nothing delivered" if build["score"] is None else f"{build['score']:.6g}"
+    return f"{score} with {build['failed_sessions']} failed session(s)" if build["failed_sessions"] else score
 
 
 def add_parser(subparsers):
@@ -355,4 +387,13 @@ Examples:
     learn_behave.add_argument("--scenario", type=str, help="One scenario dir")
     learn_behave.add_argument("--all", action="store_true", help="Run every scenario")
     learn_behave.add_argument("--config", type=str, default=None, help="Config path (default: packaged config.yaml)")
+
+    learn_ab = dev_sub.add_parser(
+        "ab",
+        help="Build the same tasks with two banks and compare the validation scores",
+    )
+    learn_ab.add_argument("--learner-version", type=str, help="An accepted learner version: its bank against the one before it")
+    learn_ab.add_argument("--lesson", type=str, help="One lesson of your bank, by its lr_ tag: the bank with it against the bank before it")
+    learn_ab.add_argument("--tasks", type=str, required=True, help="Tasks YAML: a list of {name, command}, each command with {bank} and {campaign} in it")
+    learn_ab.add_argument("--config", type=str, default=None, help="Config path (default: packaged config.yaml)")
     return cmd_learn

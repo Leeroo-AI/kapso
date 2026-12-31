@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 import kapso.execution.coding_agents.factory as factory_module
+import kapso.execution.search_strategies.generic.codex_ideation as codex_module
 import kapso.gated_mcp as gated_mcp_module
 from kapso.core.roles import resolve_optional, resolve_role
 from kapso.execution.memories.repo_memory import RepoMemoryManager
@@ -111,3 +112,48 @@ def test_the_lens_planner_follows_ideations_switch(tmp_path, monkeypatch, web):
     )
     (config,) = configs
     web_tools_follow(config, web)
+
+
+@pytest.mark.parametrize("web", [True, False])
+def test_a_codex_lens_planner_runs_the_raw_runner_with_the_same_boundary(tmp_path, monkeypatch, web):
+    """On a Codex host the planner is a raw `codex exec` session, as a Codex
+    member is: its own model, effort and deadline, the CLI's search under
+    ideation's switch, the served bank mounted, a transcript apart from the
+    members', and a result the plan parser reads. An empty or a timed-out
+    turn is a failed session."""
+    calls = []
+    outcomes = [("the plan", False), ("", False), ("partial", True)]
+
+    def fake_codex(**arguments):
+        output, timed_out = outcomes[len(calls)]
+        calls.append(arguments)
+        return output, timed_out, 1.0, {"last_message_empty": not output, "tool_calls": []}
+
+    monkeypatch.setattr(codex_module, "run_codex_ideation", fake_codex)
+    monkeypatch.setattr(
+        gated_mcp_module, "get_mcp_config",
+        lambda **kw: ({"gated-knowledge": {"command": "python", "env": kw["bank_serving"]}}, ["mcp__gated-knowledge__bank_search"]),
+    )
+    params = generic_params(host="codex", ideation={"web": web})
+    planner = resolve_optional(HOSTS, params, {"cli": "codex", "effort": "xhigh", "timeout": 600}, name="lens_planner")
+
+    def plan():
+        return run_lens_planner_session(
+            "the prompt", str(tmp_path), planner=planner, bank_serving={"KAPSO_BANKS": "[]"},
+            env_strip=["SECRET"], env_defaults={"A": "1"},
+            clamped_timeout=lambda seconds: seconds / 2, artifacts_dir=str(tmp_path / "artifacts"),
+        )
+
+    result, cost = plan()
+    assert (result.success, result.output, cost) == (True, "the plan", 0.0)
+    (call,) = calls
+    assert (call["prompt"], call["model"], call["effort"], call["cwd"]) == ("the prompt", planner.model, "xhigh", str(tmp_path))
+    assert call["web_search"] is web and call["timeout_seconds"] == 300.0
+    assert call["artifacts_dir"] == str(tmp_path / "artifacts" / "lens_planner")
+    assert (call["env_strip"], call["env_defaults"]) == (["SECRET"], {"A": "1"})
+    assert 'mcp_servers.gated-knowledge.env={KAPSO_BANKS = "[]"}' in call["extra_args"]
+    assert 'mcp_servers.gated-knowledge.default_tools_approval_mode="approve"' in call["extra_args"]
+    failed = [plan()[0] for _ in outcomes[1:]]
+    assert [(result.success, result.error) for result in failed] == [
+        (False, "lens planner session returned no output"), (False, "lens planner session timed out"),
+    ]

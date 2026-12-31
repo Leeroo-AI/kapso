@@ -42,6 +42,7 @@ def test_an_ideation_member_streams_json_beside_its_artifacts_and_records_its_ru
     assert output == "FINAL[m1]" and not timed_out and duration >= 0
     assert "--json" in argdump.read_text().split()
     assert meta["stream_path"] == stream and '"thread.started"' in Path(stream).read_text()
+    assert [call["name"] for call in meta["tool_calls"]] == ["mcp__leeroopedia__get_page", "mcp__leeroopedia__build_plan"]
     record = json.loads(staged.record_path.read_text())
     assert record["stream"] == stream
     [entry] = record["runs"]

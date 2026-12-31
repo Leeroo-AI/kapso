@@ -41,6 +41,10 @@ class ExperienceError(ValueError):
     """A source that cannot be loaded, with the line that would make it."""
 
 
+class IngestError(ValueError):
+    """A corpus that cannot be ingested, with the line that would make it."""
+
+
 @dataclass
 class ExperienceSource:
     reference: str              # as given

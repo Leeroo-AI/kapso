@@ -695,6 +695,58 @@ def test_frame_run_refuses_tampered_data(tmp_path, monkeypatch):
     )
 
 
+def test_frame_run_takes_the_evaluators_line_not_the_candidates(tmp_path):
+    """The bundled graders stream the candidate's output before printing
+    their own manifest line. A manifest line in the candidate's output must
+    not become the recorded score."""
+    from contextlib import contextmanager
+
+    manifest = {
+        "fidelity": "full", "fraction": 1.0, "seed": 1337,
+        "items": 100, "total_items": 100,
+    }
+    marker = maintainer_module.MANIFEST_MARKER
+    candidate_line = f"{marker} {json.dumps({**manifest, 'score': 0.99})}"
+    evaluator_line = f"{marker} {json.dumps({**manifest, 'score': 0.5})}"
+
+    evaluation = tmp_path / "workspace_root" / "kapso_evaluation"
+    evaluation.mkdir(parents=True)
+    (evaluation / "kapso_eval.py").write_text(
+        "import subprocess, sys\n"
+        "subprocess.run([sys.executable, 'main.py'], check=True)\n"
+        f"print({evaluator_line!r})\n"
+    )
+    worktree = tmp_path / "frame_worktree"
+    worktree.mkdir()
+    (worktree / "main.py").write_text(f"print({candidate_line!r})\n")
+
+    class FakeWorkspace:
+        repo = SimpleNamespace(
+            commit=lambda branch: SimpleNamespace(hexsha="sha-full")
+        )
+
+        @contextmanager
+        def materialize_ref(self, ref):
+            yield str(worktree)
+
+    target = probe_node(0, 0.48)
+    target.branch_name = "generic_exp_0"
+    strategy = GenericSearch.__new__(GenericSearch)
+    strategy.registered_evaluator_id = "ev-1"
+    strategy.registered_subsample_seed = 1337
+    strategy.registered_data_manifest = {}
+    strategy.record_eval_duration = None
+    strategy.workspace = FakeWorkspace()
+    strategy.workspace_dir = str(evaluation.parent)
+
+    score = strategy._execute_registered_evaluation(
+        target, fidelity="full", fraction=1.0, deadline_seconds=None
+    )
+
+    assert score == 0.5
+    assert target.evaluation_attempts[-1].score == 0.5
+
+
 def test_effective_reserve_shrinks_once_a_champion_exists():
     """The escrow is insurance: once a full-measured champion exists, the
     residual risk is one re-evaluation (an evaluator transition can retire

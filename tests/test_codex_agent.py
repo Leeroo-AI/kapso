@@ -197,6 +197,9 @@ def test_mcp_servers_become_config_overrides(tmp_path, fake_codex, monkeypatch):
     assert 'mcp_servers.gated-knowledge.args=["-m", "kapso.gated_mcp.server"]' in argv
     assert 'mcp_servers.gated-knowledge.cwd="/repo"' in argv
     assert 'mcp_servers.gated-knowledge.env={MCP_ENABLED_GATES = "repo_memory"}' in argv
+    # exec cannot ask: a building session's calls were cancelled as needing
+    # approval, without a sandbox too (Codex CLI 0.179.0, 2026-12-30).
+    assert 'mcp_servers.gated-knowledge.default_tools_approval_mode="approve"' in argv
 
 
 def test_hosted_mcp_server_becomes_a_url_override(tmp_path, fake_codex, monkeypatch):

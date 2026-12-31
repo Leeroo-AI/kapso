@@ -24,6 +24,7 @@ from kapso.execution.memories.repo_memory import RepoMemoryManager
 from kapso.execution.search_strategies.base import SearchNode
 from kapso.execution.search_strategies.generic import codex_ideation
 from kapso.core.roles import SessionRole
+from kapso.execution.coding_agents.adapters.codex_agent import mcp_config_overrides
 from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.factory import CodingAgentFactory
 
@@ -319,9 +320,9 @@ def generate_solution_ensemble(
         return own_timeout if deadline is None else min(deadline, own_timeout)
 
     def run_member(member: SessionRole, lens: str) -> Dict[str, Any]:
-        # The prompt is per member: a codex member runs read-only with no
-        # MCP, so its prompt describes no gate tools; a claude member gets
-        # the guidance of the gates it mounts. WebSearch is an Anthropic
+        # The prompt is per member and carries the guidance of the gates it
+        # mounts; a codex member brings its own read and web tools, so its
+        # whitelist names the gates alone. WebSearch is an Anthropic
         # SERVER-side tool an OSS endpoint cannot serve (Fireworks 400s
         # the request envelope — verified live on kimi-k3-fast,
         # 2026-08-03), so an oss member keeps client-side WebFetch only.
@@ -329,16 +330,18 @@ def generate_solution_ensemble(
         safe_model = re.sub(r"[^A-Za-z0-9._-]", "_", member.model)
         staged = stage_harness_for("ideation", ideation_dir, f"{member.cli}_{safe_model}", member.cli)
         if member.cli == "codex":
-            member_allowed_tools: List[str] = []
+            member_allowed_tools = [t for t in ideation_allowed_tools if t.startswith("mcp__")]
         elif is_oss:
             member_allowed_tools = [t for t in ideation_allowed_tools if t != "WebSearch"] + staged.allowed_tools
         else:
             member_allowed_tools = list(ideation_allowed_tools) + staged.allowed_tools
+        deadline = bounded(member_deadline, member.timeout)
         prompt = build_prompt(
             problem=problem,
             repo_memory_brief=repo_memory_brief,
             allowed_tools=member_allowed_tools,
             domain_guidance=staged.guidance,
+            session_limit_seconds=deadline,
         )
         if addendum_template is not None:
             prompt += "\n\n" + render_prompt(
@@ -349,7 +352,6 @@ def generate_solution_ensemble(
                 },
             )
         label = member.label
-        deadline = bounded(member_deadline, member.timeout)
         print(f"[GenericSearch] Ideation member starting: {label}")
         # Every member persists its transcript here, not just codex: the
         # claude-driven members used to stream to the console only, so
@@ -361,6 +363,7 @@ def generate_solution_ensemble(
             staged.merged_agent_specific({
                 "stream_artifact_path": codex_ideation.ideation_stream_path(artifacts_dir, "codex", member.model),
             })
+            exec_args = [*mcp_config_overrides(mcp_servers), *staged.codex_exec_args()]
 
             def run_codex_once(attempt_deadline: Optional[float]) -> tuple:
                 return codex_ideation.run_codex_ideation(
@@ -371,7 +374,7 @@ def generate_solution_ensemble(
                     effort=member.effort,
                     artifacts_dir=artifacts_dir,
                     web_search=member.web,
-                    extra_args=staged.codex_exec_args(),
+                    extra_args=exec_args,
                     extra_env=staged.env,
                     record_path=staged.agent_specific.get("session_record_path"),
                     env_strip=env_strip,
@@ -426,9 +429,8 @@ def generate_solution_ensemble(
                 "label": label,
                 "cli": "codex",
                 "candidates": candidates,
-                "sections": [],
-                # Codex ideation mounts no gates (read-only, no MCP).
-                "gate_calls": {},
+                "sections": extract_sections_consulted(output),
+                "gate_calls": gate_usage(meta["tool_calls"]),
                 "cost_usd": 0.0,
                 "duration_seconds": duration,
                 "timed_out": timed_out,

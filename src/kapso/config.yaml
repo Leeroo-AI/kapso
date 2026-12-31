@@ -580,11 +580,19 @@ learning:
     sightings_expiry_batches: 6
     run_root: learning/runs
   ab:
-    # The A/B gate (grader-scoring §2.5): candidate-head vs incumbent-head
-    # arms on same-task pairs. Waivable — not-run is recorded as not-run,
-    # never as passed; when required, within-noise BLOCKS promotion.
+    # The A/B check (grader-scoring §2.5): the same tasks built twice, once
+    # served each of two banks, and the validation scores compared. Only
+    # `kapso learn dev ab` starts one. `required: true` makes a learner
+    # version wait for its win before it is promoted; a check that did not
+    # run is recorded as not-run, never as passed.
     required: false
-    pairs: 5
+    # The fewest tasks a check takes, one pair of builds each, and how often
+    # two equal banks may be called a win. Six tasks is the least that can
+    # show a win at 0.02, and then only when all six improve; more tasks
+    # leave room for a small loss.
+    pairs: 6
+    false_win_rate: 0.02
+    run_root: learning/ab
   codify:
     # The procedure code path (codify doc §7). min_recurrence gates the
     # seeder's layer-1 nomination; the run knobs govern the codify driver

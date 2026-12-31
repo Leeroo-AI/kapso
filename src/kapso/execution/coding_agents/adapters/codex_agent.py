@@ -108,17 +108,18 @@ def mcp_config_overrides(mcp_servers: Dict[str, Any]) -> List[str]:
             overrides += ["-c", f"mcp_servers.{name}.env={{{body}}}"]
         # A harness server (kapso.harness.staging): the variables it
         # references are forwarded by name (a stdio server does not inherit
-        # the parent environment on codex, verified 2026-10-24), and its
-        # tools are pre-approved, which the exec policy otherwise refuses
-        # under a read-only or workspace-write sandbox.
+        # the parent environment on codex, verified 2026-10-24).
         env_vars = spec.get("env_vars") or []
         if env_vars:
             overrides += [
                 "-c",
                 f"mcp_servers.{name}.env_vars=[{', '.join(json.dumps(v) for v in env_vars)}]",
             ]
-        if spec.get("approval_mode"):
-            overrides += ["-c", f"mcp_servers.{name}.default_tools_approval_mode={json.dumps(spec['approval_mode'])}"]
+        # `codex exec` cannot ask, so it cancels a call it would have to ask
+        # about, in every sandbox: the tools the engine mounts are approved
+        # up front.
+        mode = spec.get("approval_mode") or "approve"
+        overrides += ["-c", f"mcp_servers.{name}.default_tools_approval_mode={json.dumps(mode)}"]
     return overrides
 
 
