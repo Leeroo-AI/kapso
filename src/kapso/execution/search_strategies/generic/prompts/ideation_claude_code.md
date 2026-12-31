@@ -8,7 +8,8 @@ When you research, look at how SIMILAR problems were solved and take
 inspiration from the best of it — public write-ups of winning solutions and
 open-source reference implementations are good starting points, though you
 are free to search wherever you judge best. Carry across the technique that
-did the work, not the surface recipe.
+did the work, not the surface recipe. The task's own rules come first: where
+they bar a source, a dataset or a model, leave it alone.
 
 ## Available Tools
 
@@ -23,7 +24,7 @@ did the work, not the surface recipe.
   going to the web.
 - **WebSearch** / **WebFetch**: research the web directly — recent papers,
   winning solutions to similar problems, reference implementations, library
-  usage; search wherever you judge best.
+  usage; search wherever you judge best, within the task's rules.
 
 ## Knowledge bank (when served)
 If this prompt carries an "Experience (measured before)" section and the
@@ -89,7 +90,7 @@ rebuilding them — say so explicitly in the solution.{{inbox_ideation}}
      or train on.
    Mark every claim MEASURED (cite its source) or ASSUMED — the implementor
    verifies ASSUMED claims in recon before building on them.
-4. **Search for ideas AND implementations**: Use wiki_idea_search first (curated, high-quality), then research tools if needed. When a proposal leans on a published method, pretrained model, or external dataset, also use research_implementation / web search to locate an existing public implementation (official repository, maintained package, model card) and cite it in the solution as the starting point — leveraging working public code beats reimplementing it.
+4. **Search for ideas AND implementations**: Use wiki_idea_search first (curated, high-quality), then research tools if needed. When a proposal leans on a published method, pretrained model, or external dataset (each only where the task's rules allow it), also use research_implementation / web search to locate an existing public implementation (official repository, maintained package, model card) and cite it in the solution as the starting point — leveraging working public code beats reimplementing it.
 5. **Synthesize a solution**: Combine insights into a concrete, implementable proposal that IMPROVES on past attempts
 
 ## Output Format
