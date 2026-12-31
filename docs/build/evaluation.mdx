@@ -85,6 +85,11 @@ solution.evaluator             # EvaluatorRef(version=1, evaluator_id="…", pro
 solution.evaluator is None     # no maintainer ran, so nothing was registered
 ```
 
+The maintainer needs one entrypoint, `kapso_evaluation/kapso_eval.py`. For a
+provided evaluation without it, a session writes one beside your files. A
+provided evaluation that has it is registered as it is, with no session: a
+calibration run checks that it works.
+
 Without the maintainer, `solution.evaluator` is `None` for a provided
 evaluator too; the provided evaluator is still protected by the integrity
 check above.
