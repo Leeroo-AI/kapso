@@ -234,7 +234,7 @@ def _budget_source(launch) -> Optional[str]:
     """Which budget won when the brief and the launch both named minutes:
     the launch's, said with the brief's figure; None when they agree or
     only one named one."""
-    if launch is None:
+    if launch is None or launch["brief"]["budget"] is None:
         return None
     named = launch["brief"]["budget"]["minutes"]
     if named is None or launch["minutes"] is None or float(named) == float(launch["minutes"]):
