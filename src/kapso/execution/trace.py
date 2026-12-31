@@ -20,7 +20,12 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import yaml
 
-from kapso.execution.coding_agents.session_record import EXIT_ERROR, EXIT_REFUSED, EXIT_TIMEOUT
+from kapso.execution.coding_agents.session_record import (
+    EXIT_ERROR,
+    EXIT_LIMITED,
+    EXIT_REFUSED,
+    EXIT_TIMEOUT,
+)
 from kapso.execution.coding_agents.transcripts import CLAUDE_HOST, CODEX_HOST, GATE_TOOL_PREFIX
 from kapso.execution.evaluation_maintainer.registry import EvaluationRegistry
 from kapso.execution.inbox import read_launch_record
@@ -39,7 +44,7 @@ PARTIAL = "partial"
 # Claude Code ones alone (Codex reports no cost).
 COVERAGE_ALL = "all"
 COVERAGE_CLAUDE = "claude_code"
-FAILED_EXITS = (EXIT_ERROR, EXIT_TIMEOUT, EXIT_REFUSED)
+FAILED_EXITS = (EXIT_ERROR, EXIT_TIMEOUT, EXIT_REFUSED, EXIT_LIMITED)
 # What a `Solution` keeps of a failed run.
 FAILURE_FIELDS = ("label", "module", "host", "exit", "error")
 # The session labels' grammar (kapso.harness.staging): an attempt's
@@ -771,7 +776,7 @@ def _run_summary(run: Dict[str, Any]) -> str:
     if collab:
         # Codex's collaboration calls: the verb, not a delegate's name.
         parts.append("collab " + ", ".join(f"{verb} {count}" for verb, count in sorted(collab.items())))
-    if run["error"] and run["exit"] != EXIT_ERROR and run["exit"] != EXIT_TIMEOUT and run["exit"] != EXIT_REFUSED:
+    if run["error"] and run["exit"] not in FAILED_EXITS:
         parts.append(f"error {_headline(run['error'])}")
     elif run["error"]:
         parts.append(_headline(run["error"]))

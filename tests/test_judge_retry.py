@@ -132,14 +132,37 @@ def test_the_retry_run_entry_carries_its_reason(tmp_path):
     record = tmp_path / "session.json"
     record.write_text(json.dumps({"session_dir": str(tmp_path), "runs": []}))
     first = start_run("claude_code", "claude-opus-5", str(record), None)
-    record_run(first, SimpleNamespace(success=True, output="no tags", error=None, refused=False, metadata={"cli_session_id": "s1"}), None)
+    record_run(
+        first,
+        SimpleNamespace(
+            success=True,
+            output="no tags",
+            error=None,
+            refused=False,
+            usage_limit=None,
+            metadata={"cli_session_id": "s1"},
+        ),
+        None,
+    )
     # The reason is on the recorder before the launch: an invocation that
     # raises still records why it was made.
     retry = start_run("claude_code", "claude-opus-5", str(record), None, reason="tags missing")
-    record_run(retry, SimpleNamespace(
-        success=False, output="", error="Claude Code CLI exceeded its 60s deadline and was terminated", refused=False,
-        metadata={"cli_session_id": "s1", "deadline_exceeded": True, "completed_before_kill": False},
-    ), None)
+    record_run(
+        retry,
+        SimpleNamespace(
+            usage_limit=None,
+            success=False,
+            output="",
+            error="Claude Code CLI exceeded its 60s deadline",
+            refused=False,
+            metadata={
+                "cli_session_id": "s1",
+                "deadline_exceeded": True,
+                "completed_before_kill": False,
+            },
+        ),
+        None,
+    )
     runs = json.loads(record.read_text())["runs"]
     assert [run["retry_reason"] for run in runs] == [None, "tags missing"]
     assert runs[1]["exit"] == EXIT_TIMEOUT and runs[1]["cli_session_id"] == "s1"

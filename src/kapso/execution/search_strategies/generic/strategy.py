@@ -1049,6 +1049,8 @@ class GenericSearch(SearchStrategy):
                 if verdict_path.is_file():
                     break
                 failure = result.error if not result.success else None
+                if result.usage_limit is not None:
+                    break
                 killed = bool(result.metadata.get("deadline_exceeded")) and not result.metadata.get("completed_before_kill")
                 if killed and own["timeout"] < float(harness.settings["verification_minutes"]) * 60.0:
                     # The budget, not the session's own cap, set the deadline

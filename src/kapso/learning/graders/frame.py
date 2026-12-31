@@ -110,9 +110,10 @@ class GradingFrame:
         events, provider disconnects, a key over quota): retry ONCE with a
         fresh session, then fail loud naming the role, the file and what
         each session said (the retry covers transport, never content; a
-        bare "produced no report" once hid a key over quota)."""
+        bare "produced no report" once hid a key over quota). A session the
+        account's usage limit refused is not retried."""
         results = [self._run_role(role, prompt, cwd)]
-        if not artifact.is_file():
+        if not artifact.is_file() and results[0].usage_limit is None:
             results.append(self._run_role(role, prompt, cwd))
         if not artifact.is_file():
             said = "; ".join(_session_said(result) for result in results)

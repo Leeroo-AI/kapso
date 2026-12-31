@@ -157,8 +157,19 @@ def test_the_crash_retry_reads_a_note_left_while_the_first_session_ran(tmp_path,
         prompts.append(prompt)
         if len(prompts) == 1:
             leave_note(notes_path(tmp_path), note)   # the person, while the first session runs
-            return SimpleNamespace(success=False, output="", metadata={"tool_calls": []}, error="provider kill")
-        return SimpleNamespace(success=True, output="<score>null</score>", metadata={"tool_calls": []}, error=None)
+            return SimpleNamespace(
+                success=False,
+                output="",
+                metadata={"tool_calls": []},
+                error="provider kill",
+                usage_limit=None,
+            )
+        return SimpleNamespace(
+            success=True,
+            output="<score>null</score>",
+            metadata={"tool_calls": []},
+            error=None,
+        )
 
     output, _, _, _, build_error = run_session(
         tmp_path, monkeypatch, session, fallback_model="the-fallback-model",

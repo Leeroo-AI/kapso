@@ -21,6 +21,7 @@ EXIT_ERROR = "error"
 EXIT_TIMEOUT = "timeout"
 EXIT_PAUSED = "paused"
 EXIT_REFUSED = "refused"
+EXIT_LIMITED = "limited"
 
 
 @dataclass
@@ -150,14 +151,16 @@ def relative_files(files: list, session_dir: str) -> list:
 def run_exit(result: Optional[CodingResult], error: Optional[BaseException]) -> str:
     """How the invocation ended: an exception in flight or no result is
     an error; the model's refusal; the inbox stop (a pause, not a
-    failure); the deadline kill of a turn that had not completed; a
-    failed turn; else success."""
+    failure); the account's usage limit; the deadline kill of a turn
+    that had not completed; a failed turn; else success."""
     if error is not None or result is None:
         return EXIT_ERROR
     if result.refused:
         return EXIT_REFUSED
     if result.metadata.get("stopped_for_inbox"):
         return EXIT_PAUSED
+    if result.usage_limit is not None:
+        return EXIT_LIMITED
     if result.metadata.get("deadline_exceeded") and not result.metadata.get("completed_before_kill"):
         return EXIT_TIMEOUT
     if not result.success:

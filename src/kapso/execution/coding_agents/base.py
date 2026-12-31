@@ -12,6 +12,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from kapso.execution.coding_agents.usage_limit import UsageLimit
+
 
 @dataclass
 class CodingResult:
@@ -46,6 +48,12 @@ class CodingResult:
     # text, not work (a failure a caller may retry on its own terms; the
     # mining frame relaunches its lead once).
     refused: bool = False
+
+    # Set when the account's usage limit refused the session (None else):
+    # the same model cannot run another one before the reset, so a caller
+    # must not retry it there. A limit can belong to one model, so an
+    # implementation still falls back to implementation.fallback_model.
+    usage_limit: Optional[UsageLimit] = None
 
 
 @dataclass
