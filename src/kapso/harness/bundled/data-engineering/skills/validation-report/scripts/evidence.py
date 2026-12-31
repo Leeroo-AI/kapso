@@ -295,8 +295,9 @@ def report_statuses(report):
 
 def changed_since(commit):
     """{path: sha256, or "deleted"} for every file of the code that differs from the commit: tracked changes,
-    committed or not, and files git does not track yet. None when the commit is not in this repository."""
-    code, tracked = git("diff", "--name-only", "-z", commit)
+    committed or not, and files git does not track yet. A renamed file is both its paths, the old one
+    "deleted". None when the commit is not in this repository."""
+    code, tracked = git("diff", "--name-only", "--no-renames", "-z", commit)
     if code != 0:
         return None
     code, untracked = git("ls-files", "--others", "--exclude-standard", "-z")

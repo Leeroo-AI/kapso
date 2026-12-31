@@ -156,6 +156,19 @@ def test_the_code_of_a_change_keeps_the_repositorys_own_deploy_directory_and_lea
     assert sorted(load(EVIDENCE, monkeypatch).changed_since("HEAD")) == ["deploy/airflow/dag.py", "macros/cents.sql", "models/orders.sql"]
 
 
+def test_a_renamed_model_is_both_its_paths_in_the_code_of_a_change(tmp_path, monkeypatch):
+    # Regression: git's rename detection listed the new path alone, so a proof naming both was refused and a
+    # proof naming the new one passed, and its pull request kept the old model too.
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    (tmp_path / "models").mkdir()
+    (tmp_path / "models" / "orders.sql").write_text("select 1 as id\n")
+    for command in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "start"], ["mv", "models/orders.sql", "models/fct_orders.sql"]):
+        subprocess.run([*git, *command], cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+    changed = load(EVIDENCE, monkeypatch).changed_since("HEAD")
+    assert sorted(changed) == ["models/fct_orders.sql", "models/orders.sql"] and changed["models/orders.sql"] == "deleted"
+
+
 def test_a_numeric_column_is_told_by_its_types_leading_word(monkeypatch):
     fingerprint = load(FINGERPRINT, monkeypatch)
     numeric = [name for name in ("bigint", "int64", "number(38,0)", "decimal(18,3)", "double precision", "float8", "hugeint",
