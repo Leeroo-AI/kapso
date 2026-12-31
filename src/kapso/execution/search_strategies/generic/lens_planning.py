@@ -20,12 +20,15 @@ from kapso.execution.search_strategies.base import SearchNode
 from kapso.execution.search_strategies.generic import codex_ideation
 from kapso.execution.search_strategies.generic.ideation import WEB_TOOLS
 from kapso.core.roles import SessionRole
+from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.factory import CodingAgentFactory
 
 logger = logging.getLogger(__name__)
 
 LENS_PLAN_FILENAME = "lens_plan.json"
 LENS_PLAN_HISTORY_FILENAME = "lens_plan_history.jsonl"
+# The folder of a Codex planner's transcript, beside the members' artifacts.
+CODEX_PLANNER_ARTIFACTS = "lens_planner"
 
 
 # The design axes of the solution space are the planner's: its first plan
@@ -91,16 +94,10 @@ def validate_lens_planner(
     planner: Optional[SessionRole],
     ensemble: Optional[List[SessionRole]],
 ) -> None:
-    """The planner researches with Claude Code's native web tools and owns
-    every lens: a Codex host is refused, and static member lenses are
-    forbidden with it."""
+    """The planner owns every lens, so static member lenses are forbidden
+    with it."""
     if planner is None:
         return
-    if planner.cli == "codex":
-        raise ValueError(
-            "search_strategy.params.ideation.lens_planner.cli: the planner researches "
-            "with Claude Code's native WebSearch/WebFetch tools; name a Claude Code host"
-        )
     if not ensemble:
         raise ValueError(
             "search_strategy.params.ideation.lens_planner needs an ensemble (there are "
@@ -207,6 +204,53 @@ def member_roster_brief(ideation_ensemble: List[SessionRole]) -> str:
     )
 
 
+def run_codex_lens_planner(
+    prompt: str,
+    ideation_dir: str,
+    *,
+    planner: SessionRole,
+    mcp_servers: Dict[str, Any],
+    env_strip: List[str],
+    env_defaults: Dict[str, str],
+    timeout_seconds: Optional[float],
+    artifacts_dir: str,
+    staged: Optional[StagedHarness],
+) -> CodingResult:
+    """The planner on a Codex host: the runner a Codex member uses, with the
+    CLI's own web search. Its transcript goes to a folder of its own, since
+    the runner names its files by host and model alone."""
+    artifacts_dir = os.path.join(artifacts_dir, CODEX_PLANNER_ARTIFACTS)
+    exec_args = codex_ideation.gate_exec_args(mcp_servers)
+    extra_env = record_path = None
+    if staged is not None:
+        staged.merged_agent_specific({
+            "stream_artifact_path": codex_ideation.ideation_stream_path(artifacts_dir, "codex", planner.model),
+        })
+        exec_args += staged.codex_exec_args()
+        extra_env = staged.env
+        record_path = staged.agent_specific.get("session_record_path")
+    output, timed_out, _duration, _meta = codex_ideation.run_codex_ideation(
+        prompt=prompt,
+        model=planner.model,
+        cwd=ideation_dir,
+        timeout_seconds=timeout_seconds,
+        effort=planner.effort,
+        artifacts_dir=artifacts_dir,
+        web_search=planner.web,
+        extra_args=exec_args,
+        extra_env=extra_env,
+        record_path=record_path,
+        env_strip=env_strip,
+        env_defaults=env_defaults,
+    )
+    error = (
+        "lens planner session timed out" if timed_out
+        else "lens planner session returned no output" if not output.strip()
+        else None
+    )
+    return CodingResult(success=error is None, output=output, error=error)
+
+
 def run_lens_planner_session(
     prompt: str,
     ideation_dir: str,
@@ -238,6 +282,13 @@ def run_lens_planner_session(
         f"[GenericSearch] Lens planner starting: {planner.label}"
         f"{' (bank-served)' if mcp_servers else ''}"
     )
+    if planner.cli == "codex":
+        return run_codex_lens_planner(
+            prompt, ideation_dir, planner=planner, mcp_servers=mcp_servers,
+            env_strip=env_strip, env_defaults=env_defaults,
+            timeout_seconds=clamped_timeout(planner.timeout),
+            artifacts_dir=artifacts_dir, staged=staged,
+        ), 0.0
     own = {
             "env_strip": env_strip,
             "env_defaults": env_defaults,

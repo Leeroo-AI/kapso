@@ -395,10 +395,10 @@ class GenericSearch(SearchStrategy):
         # Optional member/selector ideation time split (design #5). Default
         # None = NO split: each role gets the full clamped ideation timeout.
         self.ensemble_time_split = normalize_ensemble_time_split(ideation["ensemble_time_split"])
-        # Optional task-aware lens planning: a web-enabled Claude session
-        # designs the member lenses for THIS task at iteration 1, then a
-        # keep-or-revise session re-judges the plan against the campaign
-        # evidence EVERY later iteration (current plan in
+        # Optional task-aware lens planning: a web-enabled session on the
+        # planner's host designs the member lenses for THIS task at
+        # iteration 1, then a keep-or-revise session re-judges the plan
+        # against the campaign evidence EVERY later iteration (current plan in
         # .kapso/lens_plan.json, audit trail in lens_plan_history.jsonl).
         # Static member lenses are forbidden while it is enabled.
         self.ideation_lens_planner = resolve_optional(
@@ -1166,7 +1166,7 @@ class GenericSearch(SearchStrategy):
         )
 
     def _run_lens_planner_session(self, prompt: str, ideation_dir: str):
-        """One planner/replanner claude session; returns (result, cost_usd)."""
+        """One planner/replanner session; returns (result, cost_usd)."""
         self._status_phase("lens_planning")
         result = run_lens_planner_session(
             prompt,

@@ -72,7 +72,7 @@ every lens honestly `uncarded`, and this section cost you one call.
 
 {{domain_guidance}}{{experience_intro}}{{campaign_notes}}## How to work
 
-1. **Research before you write.** Use WebSearch/WebFetch to survey how this
+1. **Research before you write.** Search the web to survey how this
    problem's FAMILY is attacked: the algorithmic literature, known failure
    modes and measurement quirks, and — especially — **how SIMILAR problems
    were actually won**. Winning solutions to comparable problems are the
