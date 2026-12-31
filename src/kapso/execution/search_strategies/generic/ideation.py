@@ -24,6 +24,7 @@ from kapso.execution.memories.repo_memory import RepoMemoryManager
 from kapso.execution.search_strategies.base import SearchNode
 from kapso.execution.search_strategies.generic import codex_ideation
 from kapso.core.roles import SessionRole
+from kapso.execution.coding_agents.adapters.codex_agent import mcp_config_overrides
 from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.factory import CodingAgentFactory
 
@@ -362,7 +363,7 @@ def generate_solution_ensemble(
             staged.merged_agent_specific({
                 "stream_artifact_path": codex_ideation.ideation_stream_path(artifacts_dir, "codex", member.model),
             })
-            exec_args = [*codex_ideation.gate_exec_args(mcp_servers), *staged.codex_exec_args()]
+            exec_args = [*mcp_config_overrides(mcp_servers), *staged.codex_exec_args()]
 
             def run_codex_once(attempt_deadline: Optional[float]) -> tuple:
                 return codex_ideation.run_codex_ideation(

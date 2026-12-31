@@ -5,7 +5,7 @@ so this shells out one non-interactive `codex exec` in the materialized
 parent worktree. Its `workspace-write` sandbox writes that temporary
 worktree and `/tmp`, for the scratch files an idea is tested with, and
 nothing else. Codex brings its own read tools and web search (--search);
-`gate_exec_args` mounts the gates of a session that has any.
+the caller mounts the gates of a session that has any.
 
 Env hygiene: the subprocess never sees OPENAI_API_KEY. On PostTrainBench
 judge-scored tasks the harness exposes that key strictly for evaluate.py;
@@ -27,7 +27,7 @@ import sys
 import tempfile
 import time
 
-from kapso.execution.coding_agents.adapters.codex_agent import mcp_config_overrides, mcp_tool_calls
+from kapso.execution.coding_agents.adapters.codex_agent import mcp_tool_calls
 from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.session_record import record_run, start_run
 from kapso.execution.coding_agents.transcripts import CODEX_EVENT_HEAD, CODEX_HOST, events, stream_lines
@@ -49,15 +49,6 @@ def ideation_stream_path(artifacts_dir: str, cli: str, model: str) -> str:
     """
     safe_model = re.sub(r"[^A-Za-z0-9._-]", "_", model)
     return os.path.join(artifacts_dir, f"{cli}_{safe_model}.stream.txt")
-
-
-def gate_exec_args(mcp_servers: dict) -> list[str]:
-    """The `codex exec` overrides that mount a session's gates. A gate only
-    reads, so its tools are approved up front: under a sandbox `codex exec`
-    refuses a call it would have to ask about."""
-    return mcp_config_overrides(
-        {name: {**spec, "approval_mode": "approve"} for name, spec in mcp_servers.items()}
-    )
 
 
 def agent_messages(stream: str) -> str:
@@ -186,7 +177,7 @@ def _run_codex_turn(
         cmd.extend(["-c", f'model_reasoning_effort="{effort}"'])
     if not web_search:
         cmd.extend(["-c", 'web_search="disabled"'])
-    # The session's gates (gate_exec_args), and a harness's servers, agent
+    # The session's gates (mcp_config_overrides), and a harness's servers, agent
     # roles and hook trust (kapso.harness.staging.StagedHarness.codex_exec_args).
     cmd.extend(extra_args or [])
     # Prompt via stdin, never argv (same self-pkill hazard as the Claude

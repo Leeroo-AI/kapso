@@ -20,6 +20,7 @@ from kapso.execution.search_strategies.base import SearchNode
 from kapso.execution.search_strategies.generic import codex_ideation
 from kapso.execution.search_strategies.generic.ideation import WEB_TOOLS
 from kapso.core.roles import SessionRole
+from kapso.execution.coding_agents.adapters.codex_agent import mcp_config_overrides
 from kapso.execution.coding_agents.base import CodingResult
 from kapso.execution.coding_agents.factory import CodingAgentFactory
 
@@ -220,7 +221,7 @@ def run_codex_lens_planner(
     CLI's own web search. Its transcript goes to a folder of its own, since
     the runner names its files by host and model alone."""
     artifacts_dir = os.path.join(artifacts_dir, CODEX_PLANNER_ARTIFACTS)
-    exec_args = codex_ideation.gate_exec_args(mcp_servers)
+    exec_args = mcp_config_overrides(mcp_servers)
     extra_env = record_path = None
     if staged is not None:
         staged.merged_agent_specific({
