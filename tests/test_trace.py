@@ -27,7 +27,7 @@ from kapso.execution.observability import BuildStatus
 from kapso.execution.run_checkpoint import RunCheckpoint, RunCheckpointStore
 from kapso.execution.search_strategies.base import SearchNode
 from kapso.execution.trace import COMPLETE, PARTIAL, SCHEMA_VERSION, TraceView, failed_runs, read_trace
-from kapso.handles import _ERROR_HEADLINE, Solution
+from kapso.handles import _ERROR_HEADLINE, Brief, Solution
 from kapso.harness.staging import SESSION_RECORD_FILE, SESSIONS_DIR
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "trace"
@@ -172,15 +172,15 @@ def test_json_round_trips_through_the_view():
 # -------------------------------------------------------- partial campaigns
 
 def running_campaign(tmp_path: Path, *, with_record: bool = False) -> Path:
-    """A campaign mid-run: a status, a launch record, a checkpoint with one
-    node, one implementation session with a run that errored and a second
-    in flight."""
+    """A campaign mid-run: a status, the launch record of a brief that
+    names no budget, a checkpoint with one node, one implementation session
+    with a run that errored and a second in flight."""
     campaign = tmp_path / "campaign"
     (campaign / ".kapso").mkdir(parents=True)
     status = BuildStatus(campaign / ".kapso" / "status.json", heartbeat_seconds=60, harness=HARNESS, experience=[MINE])
     status.phase("implementation", budget={"elapsed_min": 12.0, "total_min": 40.0})
     write_launch_record(campaign, {
-        "brief": {"objective": "Raise the Sharpe", "budget": {"minutes": None}}, "minutes": 40.0,
+        "brief": Brief(objective="Raise the Sharpe").to_dict(), "minutes": 40.0,
         "harness": HARNESS, "experience": [MINE], "output_path": str(campaign),
     })
     node = SearchNode(
