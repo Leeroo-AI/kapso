@@ -16,6 +16,7 @@ from kapso.harness import BUNDLED_ROOT
 HARNESS = BUNDLED_ROOT / "data-engineering"
 EVIDENCE = HARNESS / "skills" / "validation-report" / "scripts" / "evidence.py"
 FINGERPRINT = HARNESS / "skills" / "data-diff" / "scripts" / "fingerprint.py"
+INVARIANTS = HARNESS / "skills" / "invariants" / "scripts" / "invariants.py"
 LINEAGE = HARNESS / "skills" / "lineage-bisection" / "scripts" / "lineage.py"
 NOTICE = ("shared-layer-notice", "shared_layer_notice.py")
 
@@ -163,3 +164,16 @@ def test_a_numeric_column_is_told_by_its_types_leading_word(monkeypatch):
                if fingerprint.NUMERIC_TYPE.match(name)]
     # Regression: a substring test read `interval` and `point` as integers and summed them.
     assert numeric == ["bigint", "int64", "number(38,0)", "decimal(18,3)", "double precision", "float8", "hugeint"]
+
+
+@pytest.mark.parametrize("script", [FINGERPRINT, INVARIANTS], ids=["fingerprint", "invariants"])
+def test_a_list_or_array_of_numbers_is_not_a_number(script, monkeypatch):
+    # Regression: `FLOAT[2]` was summed as a float, DuckDB refused the cast and the whole table went unmeasured;
+    # `finite: "auto"` likewise wrote isnan() over an embedding.
+    module = load(script, monkeypatch)
+    assert [name for name in ("float[2]", "integer[]", "decimal(10,2)[]", "double[][]") if module.NUMERIC_TYPE.match(name)] == []
+
+
+def test_the_fingerprint_counts_the_distinct_values_of_a_list_column(monkeypatch):
+    pairs = dict(load(FINGERPRINT, monkeypatch).aggregates([("embedding", "FLOAT[2]"), ("amount", "DOUBLE")]))
+    assert pairs["nd__embedding"].startswith("count(distinct ") and "sum__embedding" not in pairs and "sum__amount" in pairs

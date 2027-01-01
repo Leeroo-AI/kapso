@@ -41,8 +41,9 @@ import sys
 import time
 from pathlib import Path
 
-# A numeric type by its leading word, so that `interval` and `point` are not read as integers.
-NUMERIC_TYPE = re.compile(r"(u?(tiny|small|big|huge)?int(eger)?\d*|decimal|numeric|bignumeric|number|double|float\d*|real)\b")
+# A numeric type by its leading word, so that `interval` and `point` are not read as integers, and not a list or
+# array of numbers (`FLOAT[2]`, `INTEGER[]`), which cannot be cast to one.
+NUMERIC_TYPE = re.compile(r"(u?(tiny|small|big|huge)?int(eger)?\d*|decimal|numeric|bignumeric|number|double|float\d*|real)\b(?!.*\[)")
 FLOAT_TYPE = "{{ dbt.type_float() }}"   # the adapter's own name for a float
 ABSENT = "no relation of this name on the target"
 GROUP_SIZE = 20
