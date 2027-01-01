@@ -267,23 +267,20 @@ def has_origin(home: Path) -> bool:
 
 
 def pull_home(home: Path) -> None:
-    """`kapso experience update`: `mine` with a remote attached takes the
-    remote's main, so the team's lessons are served next; a history that
-    does not fast-forward is an error in git's words."""
+    """`kapso experience update`: synchronize the shared bare bank."""
     origin = subprocess.run(
         ["git", "-C", str(home), "remote", "get-url", "origin"], capture_output=True, text=True,
     )
     if origin.returncode != 0:
         return
-    pulled = subprocess.run(
-        ["git", "-C", str(home), "fetch", "--quiet", "origin", "main:main"],
-        capture_output=True, text=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-    )
-    if pulled.returncode != 0:
+    from kapso.learning.bank_remote import sync_bank
+    try:
+        sync_bank(home)
+    except RuntimeError as error:
         raise ExperienceError(
             f"your bank at {home} could not take the remote's main ({origin.stdout.strip()}):\n"
-            f"{pulled.stderr.strip()}\nResolve it in the bank, then load again."
-        )
+            f"{error}\nResolve the named card conflict, then load again."
+        ) from error
 
 
 def count_cards(home: Path, head: str) -> int:

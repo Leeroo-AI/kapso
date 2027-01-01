@@ -137,7 +137,7 @@ from kapso.learning.serving_launch import (
     task_coordinates,
 )
 from kapso.learning.trajectory_store import TrajectoryStore, save_trajectory
-from kapso.learning.bank_remote import bank_origin, connect_bank
+from kapso.learning.bank_remote import bank_origin, connect_bank, sync_bank
 from kapso.learning.update_frame import UpdateFrame, clone_bank, init_bank
 
 from kapso.deployment import DeployError, Software
@@ -774,6 +774,10 @@ class Kapso:
             "learn", self._config,
             bank_home=self._bank_home, push=should_push,
         )
+        if should_push:
+            # Read the team's newest head before the exam and update crew.
+            # The final sync below handles a push that lands while learning.
+            sync_bank(self._bank_home)
         learning_config = self._config["learning"]
         version = (
             learner_version
@@ -1080,6 +1084,8 @@ class Kapso:
         status.phase("push")
         pushed = False
         if should_push and admitted:
+            sync_bank(self._bank_home)
+            bank_head_after = self._bank_head()
             subprocess.run(
                 ["git", "--git-dir", str(self._bank_home), "push", "origin",
                  "main", "--tags"],
