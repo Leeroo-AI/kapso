@@ -31,16 +31,16 @@ Kapso(
 
 | Method | Returns | What it does |
 |--------|---------|--------------|
-| [`load_harness()`](#load-harness) | `Harness` | Load the domain layer the verbs run with |
-| [`harness`](#load-harness) | `Harness \| None` | The loaded harness |
-| [`load_experience()`](#load-experience) | `ExperienceSource` | Load a source a build is served: your bank, the hosted gate, a bank you read, an index |
-| [`experience`](#load-experience) | `list[ExperienceSource]` | The loaded sources, in load order |
-| [`add_experience()`](#add-experience) | `str` | Make a source that must exist before it is loaded: your bank, the hosted gate's key check, a corpus ingested into an index |
-| [`update_experience()`](#update-experience-and-remove-experience) | `None` | Pull your bank from its remote and re-fetch the banks you read at moving references |
-| [`remove_experience()`](#update-experience-and-remove-experience) | `None` | Delete a bank you read or an index, with its backend namespace |
-| [`share_experience()`](#load-experience) | `None` | Attach a git remote to your bank and push it |
-| [`search_experience()`](#search-experience-and-show-experience) | `KGOutput` | Search an ingested index the way a build's gates do |
-| [`show_experience()`](#search-experience-and-show-experience) | `WikiPage` | One page of an ingested index, whole |
+| [`load_harness()`](#load_harness) | `Harness` | Load the domain layer the verbs run with |
+| [`harness`](#load_harness) | `Harness \| None` | The loaded harness |
+| [`load_experience()`](#load_experience) | `ExperienceSource` | Load a source a build is served: your bank, the hosted gate, a bank you read, an index |
+| [`experience`](#load_experience) | `list[ExperienceSource]` | The loaded sources, in load order |
+| [`add_experience()`](#add_experience) | `str` | Make a source that must exist before it is loaded: your bank, the hosted gate's key check, a corpus ingested into an index |
+| [`update_experience()`](#update_experience-and-remove_experience) | `None` | Pull your bank from its remote and re-fetch the banks you read at moving references |
+| [`remove_experience()`](#update_experience-and-remove_experience) | `None` | Delete a bank you read or an index, with its backend namespace |
+| [`share_experience()`](#load_experience) | `None` | Attach a git remote to your bank and push it |
+| [`search_experience()`](#search_experience-and-show_experience) | `KGOutput` | Search an ingested index the way a build's gates do |
+| [`show_experience()`](#search_experience-and-show_experience) | `WikiPage` | One page of an ingested index, whole |
 | [`build()`](#build) | `Solution` (a `Launch` with `detach=True`) | Run an experiment campaign that meets a brief |
 | [`learn()`](#learn) | `LessonResult` (a `Launch` with `detach=True`) | Mine one finished campaign into the lesson bank |
 | [`deploy()`](#deploy) | `Software` | Turn a solution into running software |
