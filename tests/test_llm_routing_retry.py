@@ -213,6 +213,21 @@ def test_create_embedding_routes_role_and_caps_at_provider_limit(provider):
     assert calls[1]["input"] == [under_cap]
 
 
+def test_create_embedding_takes_special_token_markers_as_text(provider):
+    """A solution about a tokenizer spells its markers out; tiktoken refuses
+    them by default, and the store embeds every solution it keeps."""
+    calls = provider()
+    backend = LLMBackend(
+        models={"embedding": "text-embedding-3-small"},
+        retry_policy=no_jitter_policy(),
+    )
+
+    solution = "Pad with <|endoftext|> and infill with <|fim_prefix|>."
+
+    assert backend.create_embedding(solution) == [0.1, 0.2]
+    assert calls[0]["input"] == [solution]
+
+
 def test_create_embedding_default_role_and_explicit_override(provider):
     calls = provider()
     backend = LLMBackend(

@@ -352,7 +352,9 @@ class LLMBackend:
         propagate.
         """
         encoder = tiktoken.get_encoding(_EMBEDDING_ENCODING)
-        tokens = encoder.encode(text)
+        # The text is data: a marker such as <|endoftext|> in it is spelled
+        # out, and tiktoken refuses it unless told to read it as text.
+        tokens = encoder.encode(text, disallowed_special=())
         if len(tokens) > EMBEDDING_MAX_TOKENS:
             logger.warning(
                 "Embedding input truncated from %d to %d tokens",
