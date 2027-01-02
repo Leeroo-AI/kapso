@@ -104,6 +104,31 @@ def test_untracked_shadow_of_target_tracked_path_is_replaced(
     assert novel.read_text() == "keep me\n"
 
 
+def test_untracked_shadow_with_a_non_ascii_name_is_replaced(
+    tmp_path: Path,
+) -> None:
+    """git C-quotes such a name in a listing unless asked for NUL
+    separators, and a quoted name matches no untracked file."""
+    workspace = _workspace(tmp_path)
+    workspace.create_branch("candidate")
+    _commit_file(
+        workspace,
+        "données/prédictions finales.csv",
+        "candidate rows\n",
+        "commit predictions",
+    )
+    workspace.switch_branch("main")
+
+    shadow = Path(workspace.workspace_dir, "données/prédictions finales.csv")
+    shadow.parent.mkdir(exist_ok=True)
+    shadow.write_text("local rows\n")
+
+    workspace.switch_branch("candidate")
+
+    assert workspace.get_current_branch() == "candidate"
+    assert shadow.read_text() == "candidate rows\n"
+
+
 def test_modified_tracked_file_still_fails_checkout_loudly(
     tmp_path: Path,
 ) -> None:

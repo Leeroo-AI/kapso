@@ -168,10 +168,12 @@ class ExperimentWorkspace:
         Args:
             branch_name: Name of branch to switch to
         """
+        # -z: without it git C-quotes a non-ASCII name, which then equals
+        # no path on disk.
         target_tracked = set(
             self.repo.git.ls_tree(
-                "-r", "--name-only", branch_name
-            ).splitlines()
+                "-r", "-z", "--name-only", branch_name
+            ).split("\0")
         )
         for relative_path in sorted(
             target_tracked.intersection(self.repo.untracked_files)
